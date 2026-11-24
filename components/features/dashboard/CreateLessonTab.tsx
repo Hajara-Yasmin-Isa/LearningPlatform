@@ -110,11 +110,15 @@ export function CreateLessonTab() {
     event.preventDefault()
 
     setIsSaving(true)
+    setSaveError(null)
+    setSuccess(false)
 
     try {
-      //diego
+      //Build Lesson Draft
+      //Await Diego
+      //Update Success Status
     } catch {
-
+      //Update Save Error
     } finally {
       setIsSaving(false)
     }
