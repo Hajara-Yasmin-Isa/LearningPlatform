@@ -86,7 +86,7 @@ export function CreateLessonTab() {
       const target = index + direction
       if (target < 0 || target >= prev.length) return prev
       const next = [...prev]
-      ;[next[index], next[target]] = [next[target], next[index]]
+        ;[next[index], next[target]] = [next[target], next[index]]
       return next
     })
   }
@@ -102,8 +102,23 @@ export function CreateLessonTab() {
     }
   }
 
+  const [success, setSuccess] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    setIsSaving(true)
+
+    try {
+      //diego
+    } catch {
+
+    } finally {
+      setIsSaving(false)
+    }
+
   }
 
   return (
@@ -220,10 +235,10 @@ export function CreateLessonTab() {
       <div className="border-t border-gray-100 pt-4 flex items-center gap-3">
         <button
           type="submit"
+          disabled={isSaving}
           className="px-4 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-50"
-          onSubmit={handleSave}
         >
-          Save lesson
+          {isSaving ? 'Saving...' : 'Save Lesson'}
         </button>
         <button
           type="button"
@@ -232,7 +247,9 @@ export function CreateLessonTab() {
         >
           Check lesson
         </button>
-        <p className="text-sm text-gray-500">Saving arrives next sprint</p>
+        {success && (
+          <p className="text-green-600">Lesson saved successfully!</p>
+        )}
       </div>
     </div>
   )
