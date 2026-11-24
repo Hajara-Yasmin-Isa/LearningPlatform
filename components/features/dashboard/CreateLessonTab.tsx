@@ -95,6 +95,10 @@ export function CreateLessonTab() {
     const newErrors: FormErrors = {}
     if (title.trim() === '') newErrors.title = 'A title is required'
     if (sections.length === 0) newErrors.sections = 'Add at least one section'
+    sections.forEach((section, index) => {
+      if (section.title.trim() === '') newErrors.sections = `Section ${index + 1} needs a title`
+    })
+
     setErrors(newErrors)
 
     return Object.keys(newErrors).length === 0
@@ -121,6 +125,7 @@ export function CreateLessonTab() {
 
     try {
       //Build Lesson Draft
+      const draft = toLessonDraft(title, description, sections)
       //Await Diego
       //Update Success Status
     } catch (error) {
@@ -134,7 +139,7 @@ export function CreateLessonTab() {
   }
 
   return (
-    <form onSubmit={(handleSave)}>
+    <form onSubmit={handleSave}>
       <div className="space-y-6">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 mb-1">Create a New Lesson</h3>
@@ -255,6 +260,7 @@ export function CreateLessonTab() {
           <button
             type="button"
             className="px-4 py-2 rounded-lg bg-blue-600 text-white"
+            disabled={isSaving}
             onClick={handleValidate}
           >
             Check lesson
