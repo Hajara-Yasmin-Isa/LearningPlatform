@@ -102,6 +102,10 @@ export function CreateLessonTab() {
     }
   }
 
+  async function handleSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -217,6 +221,7 @@ export function CreateLessonTab() {
         <button
           type="submit"
           className="px-4 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-50"
+          onSubmit={handleSave}
         >
           Save lesson
         </button>
