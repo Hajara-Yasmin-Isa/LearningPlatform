@@ -91,13 +91,17 @@ export function CreateLessonTab() {
     })
   }
 
-  function handleValidate() {
+  function validateForm(): boolean {
     const newErrors: FormErrors = {}
     if (title.trim() === '') newErrors.title = 'A title is required'
     if (sections.length === 0) newErrors.sections = 'Add at least one section'
     setErrors(newErrors)
 
-    if (Object.keys(newErrors).length === 0) {
+    return Object.keys(newErrors).length === 0
+  }
+
+  function handleValidate() {
+    if (validateForm()) {
       console.log(toLessonDraft(title, description, sections))
     }
   }
@@ -126,135 +130,136 @@ export function CreateLessonTab() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h3 className="text-lg font-semibold text-gray-900 mb-1">Create a New Lesson</h3>
-        <p className="text-sm text-gray-500">Fill in the details below to draft and publish a lesson.</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-1">
-          {/* htmlFor + id links the label to its field: clicking the label focuses the input,
+    <form onSubmit={(handleSave)}>
+      <div className="space-y-6">
+        <div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">Create a New Lesson</h3>
+          <p className="text-sm text-gray-500">Fill in the details below to draft and publish a lesson.</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1">
+            {/* htmlFor + id links the label to its field: clicking the label focuses the input,
               and a screen reader announces the field by name instead of "edit text". */}
-          <label htmlFor="lesson-title" className="block text-sm font-medium text-gray-700">Lesson Title</label>
-          <input
-            id="lesson-title"
-            className={inputClass}
-            placeholder="Enter lesson title"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          {errors.title && <p className="text-sm text-red-600">{errors.title}</p>}
-        </div>
-        <div className="space-y-1">
-          {/* Placeholder until A3.1: saving needs a course_id, so the selector arrives with saving. */}
-          <label className="block text-sm font-medium text-gray-700">Course</label>
-          <div className="w-full h-10 bg-gray-100 rounded-lg border border-gray-200" />
-          <p className="text-xs text-gray-400">Course selection arrives with saving</p>
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        <label htmlFor="lesson-description" className="block text-sm font-medium text-gray-700">Lesson Description</label>
-        <textarea
-          id="lesson-description"
-          className={textareaClass}
-          rows={4}
-          placeholder="Enter lesson description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-      </div>
-
-      {/* A fieldset groups the section cards under one caption; a <label> with no field
-          to point at is not the right element for a heading. */}
-      <fieldset className="space-y-3">
-        <legend className="block text-sm font-medium text-gray-700 mb-3">Sections</legend>
-        {sections.map((section, index) => (
-          <div
-            key={section.id}
-            className="p-4 space-y-3 bg-white border border-gray-200 rounded-xl shadow-sm"
-          >
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-gray-700">Section {index + 1}</p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  className={smallButtonClass}
-                  disabled={index === 0}
-                  aria-label={`Move section ${index + 1} up`}
-                  onClick={() => moveSection(index, -1)}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  className={smallButtonClass}
-                  disabled={index === sections.length - 1}
-                  aria-label={`Move section ${index + 1} down`}
-                  onClick={() => moveSection(index, 1)}
-                >
-                  ↓
-                </button>
-                <button
-                  type="button"
-                  className={smallButtonClass}
-                  onClick={() => removeSection(section.id)}
-                >
-                  Remove
-                </button>
-              </div>
-            </div>
-            <label htmlFor={`section-${section.id}-title`} className="sr-only">Section {index + 1} title</label>
+            <label htmlFor="lesson-title" className="block text-sm font-medium text-gray-700">Lesson Title</label>
             <input
-              id={`section-${section.id}-title`}
-              type="text"
-              placeholder="Section title"
+              id="lesson-title"
               className={inputClass}
-              value={section.title}
-              onChange={(e) => updateSection(section.id, { title: e.target.value })}
+              placeholder="Enter lesson title"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
             />
-            <label htmlFor={`section-${section.id}-content`} className="sr-only">Section {index + 1} content</label>
-            <textarea
-              id={`section-${section.id}-content`}
-              rows={4}
-              placeholder="Section content"
-              className={textareaClass}
-              value={section.content}
-              onChange={(e) => updateSection(section.id, { content: e.target.value })}
-            />
+            {errors.title && <p className="text-sm text-red-600">{errors.title}</p>}
           </div>
-        ))}
-        <button
-          type="button"
-          className={smallButtonClass}
-          onClick={() => setSections((prev) => [...prev, newSection()])}
-        >
-          Add Section
-        </button>
-        {errors.sections && <p className="text-sm text-red-600">{errors.sections}</p>}
-      </fieldset>
+          <div className="space-y-1">
+            {/* Placeholder until A3.1: saving needs a course_id, so the selector arrives with saving. */}
+            <label className="block text-sm font-medium text-gray-700">Course</label>
+            <div className="w-full h-10 bg-gray-100 rounded-lg border border-gray-200" />
+            <p className="text-xs text-gray-400">Course selection arrives with saving</p>
+          </div>
+        </div>
 
-      <div className="border-t border-gray-100 pt-4 flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={isSaving}
-          className="px-4 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-50"
-        >
-          {isSaving ? 'Saving...' : 'Save Lesson'}
-        </button>
-        <button
-          type="button"
-          className="px-4 py-2 rounded-lg bg-blue-600 text-white"
-          onClick={handleValidate}
-        >
-          Check lesson
-        </button>
-        {success && (
-          <p className="text-green-600">Lesson saved successfully!</p>
-        )}
+        <div className="space-y-1">
+          <label htmlFor="lesson-description" className="block text-sm font-medium text-gray-700">Lesson Description</label>
+          <textarea
+            id="lesson-description"
+            className={textareaClass}
+            rows={4}
+            placeholder="Enter lesson description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </div>
+
+        {/* A fieldset groups the section cards under one caption; a <label> with no field
+          to point at is not the right element for a heading. */}
+        <fieldset className="space-y-3">
+          <legend className="block text-sm font-medium text-gray-700 mb-3">Sections</legend>
+          {sections.map((section, index) => (
+            <div
+              key={section.id}
+              className="p-4 space-y-3 bg-white border border-gray-200 rounded-xl shadow-sm"
+            >
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium text-gray-700">Section {index + 1}</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className={smallButtonClass}
+                    disabled={index === 0}
+                    aria-label={`Move section ${index + 1} up`}
+                    onClick={() => moveSection(index, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className={smallButtonClass}
+                    disabled={index === sections.length - 1}
+                    aria-label={`Move section ${index + 1} down`}
+                    onClick={() => moveSection(index, 1)}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className={smallButtonClass}
+                    onClick={() => removeSection(section.id)}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+              <label htmlFor={`section-${section.id}-title`} className="sr-only">Section {index + 1} title</label>
+              <input
+                id={`section-${section.id}-title`}
+                type="text"
+                placeholder="Section title"
+                className={inputClass}
+                value={section.title}
+                onChange={(e) => updateSection(section.id, { title: e.target.value })}
+              />
+              <label htmlFor={`section-${section.id}-content`} className="sr-only">Section {index + 1} content</label>
+              <textarea
+                id={`section-${section.id}-content`}
+                rows={4}
+                placeholder="Section content"
+                className={textareaClass}
+                value={section.content}
+                onChange={(e) => updateSection(section.id, { content: e.target.value })}
+              />
+            </div>
+          ))}
+          <button
+            type="button"
+            className={smallButtonClass}
+            onClick={() => setSections((prev) => [...prev, newSection()])}
+          >
+            Add Section
+          </button>
+          {errors.sections && <p className="text-sm text-red-600">{errors.sections}</p>}
+        </fieldset>
+
+        <div className="border-t border-gray-100 pt-4 flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="px-4 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-50"
+          >
+            {isSaving ? 'Saving...' : 'Save Lesson'}
+          </button>
+          <button
+            type="button"
+            className="px-4 py-2 rounded-lg bg-blue-600 text-white"
+            onClick={handleValidate}
+          >
+            Check lesson
+          </button>
+          {success && (
+            <p className="text-green-600">Lesson saved successfully!</p>
+          )}
+        </div>
       </div>
-    </div>
+    </form>
   )
 }
