@@ -113,6 +113,8 @@ export function CreateLessonTab() {
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
+    if (!validateForm()) return
+
     setIsSaving(true)
     setSaveError(null)
     setSuccess(false)
@@ -121,8 +123,10 @@ export function CreateLessonTab() {
       //Build Lesson Draft
       //Await Diego
       //Update Success Status
-    } catch {
-      //Update Save Error
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : 'Failed to save lesson'
+      )
     } finally {
       setIsSaving(false)
     }
@@ -255,6 +259,9 @@ export function CreateLessonTab() {
           >
             Check lesson
           </button>
+          {saveError && (
+            <p className="text-sm text-red-600">{saveError}</p>
+          )}
           {success && (
             <p className="text-green-600">Lesson saved successfully!</p>
           )}
