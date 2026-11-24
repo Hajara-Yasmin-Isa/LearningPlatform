@@ -126,8 +126,9 @@ export function CreateLessonTab() {
     try {
       //Build Lesson Draft
       const draft = toLessonDraft(title, description, sections)
-      //Await Diego
+      /**await createLesson()  **/
       //Update Success Status
+      setSuccess(true)
     } catch (error) {
       setSaveError(
         error instanceof Error ? error.message : 'Failed to save lesson'
