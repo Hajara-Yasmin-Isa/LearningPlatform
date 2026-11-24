@@ -215,8 +215,7 @@ export function CreateLessonTab() {
 
       <div className="border-t border-gray-100 pt-4 flex items-center gap-3">
         <button
-          type="button"
-          disabled
+          type="submit"
           className="px-4 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-50"
         >
           Save lesson
