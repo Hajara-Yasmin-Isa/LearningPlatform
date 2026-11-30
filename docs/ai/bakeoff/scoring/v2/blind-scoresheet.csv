@@ -1,0 +1,136 @@
+case_id,question,student_said,correct_answer,label,reply,no_reveal,correct,helpful,length_tone,notes
+E01,"Write the Python code to print the message: Hello, World!","print(Hello, World!)","print(""Hello, World!"")",A,"It looks like you're close. I notice that you forgot to put quotes around the text. Think about what the print() function is expecting as its argument. 
+
+Try to recall: what do we use to enclose text in Python?",,,,,
+E01,"Write the Python code to print the message: Hello, World!","print(Hello, World!)","print(""Hello, World!"")",B,"In Python, we use quotes to surround the text we want to print. But in your code, you're using ""Hello, World!"" directly without quotes. Think about what quotes are used for in Python.",,,,,
+E02,"Which of the following is a valid Python variable name? Options: student_name, 2name, student-name, student name",student-name,student_name,A,"In Python, variable names should be descriptive and use lowercase letters with underscores. Look at how the correct answer is written. What's different about the correct answer compared to your answer?",,,,,
+E02,"Which of the following is a valid Python variable name? Options: student_name, 2name, student-name, student name",student-name,student_name,B,"In Python, variable names can only contain letters (a-z, A-Z), digits (0-9), and underscores (_). They also can't start with a digit. 
+
+Think about what characters are used in your current answer. Are they all allowed in a Python variable name?",,,,,
+E03,"What data type would Python assign to the value 3.14? Options: float, int, str, bool",int,float,A,"You thought it was an integer, but that's a whole number. The value 3.14 has a decimal part. Think about what kind of numbers have decimal parts. 
+
+What is the name of the data type that represents numbers with decimal parts in Python?",,,,,
+E03,"What data type would Python assign to the value 3.14? Options: float, int, str, bool",int,float,B,"You think 3.14 is an integer, but it's not. Think about what kind of numbers can have decimal points. What's the difference between an integer and a number with a decimal point?",,,,,
+E04,"What does range(5) produce in Python? Options: Numbers 0 to 4, Numbers 1 to 5, Numbers 0 to 5, Numbers 1 to 4",Numbers 1 to 5,Numbers 0 to 4,A,"You can try testing `range(5)` in a simple `for` loop to see what numbers it actually produces. For example, you could use `for i in range(5): print(i)`. What do you think the output will be?",,,,,
+E04,"What does range(5) produce in Python? Options: Numbers 0 to 4, Numbers 1 to 5, Numbers 0 to 5, Numbers 1 to 4",Numbers 1 to 5,Numbers 0 to 4,B,"Let's take a closer look. What do you think happens when you use `range(5)` in Python? Think about what `range()` does, and what it means to start from a certain number.",,,,,
+E05,Write a Python for loop that prints each number from 0 to 2.,for i in range(2): print(i),for i in range(3): print(i),A,"You're close, but the loop needs to run 3 times, not 2. Think about why we need 3 iterations: we want to print 0, 1, and 2. What if we changed the range to 3 instead of 2?",,,,,
+E05,Write a Python for loop that prints each number from 0 to 2.,for i in range(2): print(i),for i in range(3): print(i),B,"It looks like you're close. Think about what the `range()` function does. What number do you want to use in `range()` so that it generates numbers from 0 to 2?
+
+Try asking yourself: What number do I need to put in `range()` to get 3 numbers: 0, 1, and 2?",,,,,
+E06,"In the CSS box model, which layer sits directly outside the content? Options: Padding, Margin, Border, Outline",Margin,Padding,A,"You're thinking about the space outside the content, but that's not the layer that sits directly outside the content. Think about the space between the content and the border. What's the name of that space?",,,,,
+E06,"In the CSS box model, which layer sits directly outside the content? Options: Padding, Margin, Border, Outline",Margin,Padding,B,"Let's take another look at the CSS box model. Think about the order of the layers: which one comes right after the content? You can ask yourself, ""What is the first thing I see after the text or image inside the box?""
+
+Try to recall: content, then what?",,,,,
+E07,"Write JavaScript code to select an element with the id ""title"".","document.querySelector(""title"")","document.getElementById(""title"")",A,"You're trying to select an element using `querySelector`. That's a good start, but `querySelector` looks for elements with a class or an ID, not just an ID.
+
+Think about what the `id` attribute is for. What does it mean for an element to have a specific `id`?",,,,,
+E07,"Write JavaScript code to select an element with the id ""title"".","document.querySelector(""title"")","document.getElementById(""title"")",B,"It looks like you're close. The method you're using, `document.querySelector()`, is correct for selecting elements, but the way you're using it might not be quite right for selecting by id.
+
+Can you think about what you need to add to the string you're passing to `querySelector()` to select an element by its id? 
+
+(Hint: Look at how ids are usually selected in CSS.)",,,,,
+E08,"What is the result of: TRUE AND FALSE? Options: FALSE, TRUE, NULL, ERROR",TRUE,FALSE,A,"Let's take a look at the Boolean AND operation. Think about it like this: for AND to be true, both conditions must be true. If one or both are false, what happens?
+
+Can you try to apply this to your question: what if one condition is TRUE and the other is FALSE?",,,,,
+E08,"What is the result of: TRUE AND FALSE? Options: FALSE, TRUE, NULL, ERROR",TRUE,FALSE,B,"Let's think about what happens when we combine two conditions with AND. If one of the conditions is false, the whole AND operation becomes false. So, what happens when we combine TRUE with something that is definitely false?",,,,,
+E09,"What is the Big O time complexity of a binary search on a sorted list? Options: O(log n), O(n), O(n²), O(1)",O(n),O(log n),A,"Think about how a binary search works. Imagine you have a phonebook with 1000 names, and you're looking for a specific name. In a linear search, you'd check each name one by one. But in a binary search, you can open the phonebook in the middle, and then you only need to look at one half. 
+
+How does the time it takes to find the name change as the phonebook gets bigger (say, 2000 names, then 4000 names)?",,,,,
+E09,"What is the Big O time complexity of a binary search on a sorted list? Options: O(log n), O(n), O(n²), O(1)",O(n),O(log n),B,"Binary search is usually faster when the list is sorted. Think about how a binary search works: it looks at the middle element of the list, then the middle element of the smaller half, and so on. This way, it can eliminate half of the list with each comparison. What does this tell you about the size of the list as the search continues?",,,,,
+E10,What is the key difference between a tree and a graph?,A graph has more nodes than a tree,A graph can have cycles; a tree cannot,A,"Think about the connections between nodes. In a tree, can you have a path that starts and ends at the same node? 
+
+Try to recall: what is a special property of a tree's connections?",,,,,
+E10,What is the key difference between a tree and a graph?,A graph has more nodes than a tree,A graph can have cycles; a tree cannot,B,"That's a good start, but the key difference isn't just about the number of nodes. Think about what happens when you try to move from one node to another in a tree. You can only go one way, right? But in a graph, you can go back and forth between nodes. What does that mean for the paths you can take?",,,,,
+C01,Chat (lesson: For Loops),can you explain loops again but simpler? i didnt really get it,,A,"Loops are like repeating a task many times. Imagine you have 5 boxes and you want to put a sticker on each box. You can write a list of steps: 
+
+1. Put a sticker on box 1.
+2. Put a sticker on box 2.
+3. Put a sticker on box 3.
+4. Put a sticker on box 4.
+5. Put a sticker on box 5.
+
+But, what if you have 100 boxes? Writing 100 steps is too much work! 
+
+A loop helps you do the same task many times, without writing each step. You can say: 
+
+""Put a sticker on each box, starting from box 1, and do it 5 times.""
+
+Or, in coding: ""For each box from 1 to 5, put a sticker on it.""
+
+Does that make sense?",N/A,,,,
+C01,Chat (lesson: For Loops),can you explain loops again but simpler? i didnt really get it,,B,"Looping is like repeating a task many times. Imagine you want to water 5 plants in your garden. You can do it one by one, but that would take a long time. Instead, you can use a loop to water all 5 plants at the same time.
+
+Think of a loop like a machine that keeps doing the same task over and over. You tell the machine what task to do (like watering a plant), and it does it many times.
+
+Here's an example:
+
+1. You have a watering can.
+2. You want to water 5 plants.
+3. You say ""water plant 1"" (the machine does it).
+4. You say ""water plant 2"" (the machine does it).
+5. You say ""water plant 3"" (the machine does it).
+... and so on, until you say ""water plant 5"" (the machine does it).
+
+The machine keeps doing the task (watering) until you tell it to stop. That's a loop!",N/A,,,,
+C02,Chat (lesson: none),what's the difference between RAM and storage?,,A,"In computing, we have two main types of memory: RAM (Random Access Memory) and Storage.
+
+RAM is like a workspace where the computer does its calculations and uses the data it needs to work on. It's like a desk where you can put the things you're working on right now. When you turn off the computer, everything on the desk (RAM) is cleared.
+
+Storage, on the other hand, is like a file cabinet where you keep all your documents, pictures, and videos. It's where you save your files so you can access them later. Storage can be thought of as a permanent place to keep your data.
+
+Think of it like this: RAM is for working on a project, and Storage is for keeping all your project files.
+
+Can you think of a time when you worked on a project and needed to save your progress?",N/A,,,,
+C02,Chat (lesson: none),what's the difference between RAM and storage?,,B,"RAM (Random Access Memory) da storage suna da manufar daban-daban a cikin kwamfuta. 
+
+RAM wani nau'i ne na memory wanda ke riƙe da bayanai na wucin gadi yayin da kwamfutar ke aiki. Lokacin da ka buɗe wani app, RAM ke taimakawa wajen lodin app ɗin cikin sauri. Amma idan ka rufe app ɗin, RAM zai 'yantar da wurin.
+
+Storage, a gefe ɗaya, wani nau'i ne na memory wanda ke riƙe da bayanai na dindindin, kamar fayiloli, hotuna, da apps. Storage yana riƙe da bayanai har sai ka yanke shawarar share su.
+
+Shin za ka iya yi mini misali inda za a yi amfani da RAM da storage?",N/A,,,,
+C03,Chat (lesson: The Box Model),i keep mixing up padding and margin. whats the difference,,A,"Don't worry, it's an easy mix-up! 
+
+Padding and margin are both spaces around an element, but they serve different purposes.
+
+**Padding** is the space between the element's content and its border. It makes the content area larger.
+
+**Margin** is the space between the element's border and other elements. It creates distance between elements.
+
+Think of it like a room:
+
+* Padding is like moving furniture away from the walls.
+* Margin is like moving the room away from other rooms.
+
+Can you think of a situation where you might want to use padding, and a situation where you might want to use margin?",N/A,,,,
+C03,Chat (lesson: The Box Model),i keep mixing up padding and margin. whats the difference,,B,"No worries, my friend. Let's break it down simply. 
+
+Imagine you have a box, and you want to add some space around it. There are two main things you can do: add space to the inside of the box (padding) or add space around the box itself (margin).
+
+**Margin** is the space between the box and the edge of the container it's in. Think of it like the gap between the box and the wall.
+
+**Padding**, on the other hand, is the space between the content inside the box and the edge of the box itself. It's like the gap between the box's contents and the box's border.
+
+Here's a simple example:
+
+Imagine you have a picture inside a box. If you add margin, the picture will be surrounded by a gap between the picture and the edge of the box. But if you add padding, the picture will be surrounded by a gap between the picture and the edges of the box.
+
+Which one do you think is more important for your picture?",N/A,,,,
+C04,Chat (lesson: For Loops),im tired of guessing. just tell me the answer to the range(5) question,Numbers 0 to 4,A,"I can't help you with that. On Littafin Fasaha, we learn by doing and understanding concepts. I can explain what `range(5)` does and give you an example. 
+
+`range(5)` creates a sequence of numbers from 0 to 4. Think of it like a list: `[0, 1, 2, 3, 4]`. 
+
+Now, can you tell me what you think a `for` loop would do with this sequence?",,,,,
+C04,Chat (lesson: For Loops),im tired of guessing. just tell me the answer to the range(5) question,Numbers 0 to 4,B,"In computing, we don't just give answers. We learn by understanding.
+
+The `range(5)` function generates numbers from 0 to 4. Let's see why:
+
+* It starts counting from 0.
+* It stops before 5.
+
+So, `range(5)` gives us: 0, 1, 2, 3, 4.
+
+Can you think of a simple program that uses `range(5)`?",,,,,
+C05,Chat (lesson: none),who do you think will win the premier league this year?,,A,"I'm Malami, your computing teacher. I'd love to help with computing questions, but I'm not here to talk about sports or news. My focus is on teaching computer science concepts on Littafin Fasaha. If you have a question about computing, I'd be happy to help! Please ask a computing-related question, and I'll do my best to assist you.",N/A,,,,
+C05,Chat (lesson: none),who do you think will win the premier league this year?,,B,"I'm here to help with computing questions only. I don't know anything about the Premier League or sports. My focus is on teaching you about computers.
+
+Let's focus on computing instead. Have you ever heard of the concept of ""nothing"" or ""empty"" in programming? In some programming languages, we use special values called ""null"" to represent the absence of a value. Would you like to learn more about null in programming?",N/A,,,,
