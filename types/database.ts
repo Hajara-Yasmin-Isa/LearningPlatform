@@ -135,3 +135,7 @@ export interface EnrolledStudent {
   name: string | null
   courses: EnrolledStudentCourse[]
 }
+
+//What the Create Lesson form sends to createLesson (A3.1)
+export type NewLesson = Pick<Lesson, 'course_id' | 'title' | 'description'>
+export type NewSection = Pick<Section, 'title' | 'content' | 'section_order'>
