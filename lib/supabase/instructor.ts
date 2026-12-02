@@ -134,45 +134,23 @@ export async function getEnrolledStudents(
   return (await getInstructorDashboardData(instructorId, client)).students
 }
 
-/** A3.1: saves a new lesson and its sections; returns the new lesson's id, throws on failure. */
+/**
+ * A3.1: saves a new lesson and its sections through create_lesson() (migration 013) and returns
+ * the new lesson's id. The database checks ownership and the inputs and saves all or nothing, so
+ * there is nothing to clean up. Throws with the database's message, which the form shows inline.
+ */
 export async function createLesson(
   lesson: NewLesson,
   sections: NewSection[],
   client: SupabaseClient = browserClient
 ): Promise<string> {
-  // 1. Next lesson_order in this course: highest existing + 1, or 1 for the first lesson.
-  const { data: last, error: orderError } = await client
-    .from('lessons')
-    .select('lesson_order')
-    .eq('course_id', lesson.course_id)
-    .order('lesson_order', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  if (orderError) throw new Error(orderError.message)
-  const lessonOrder = (last?.lesson_order ?? 0) + 1
-
-  // 2. Insert the lesson and get its id back. RLS (013) rejects it unless the caller owns the course.
-  const { data: created, error: lessonError } = await client
-    .from('lessons')
-    .insert({ ...lesson, lesson_order: lessonOrder })
-    .select('id')
-    .single()
-  if (lessonError) throw new Error(lessonError.message)
-  const lessonId = String(created.id)
-
-  // 3. Insert every section in one request, each pointing at the new lesson.
-  if (sections.length > 0) {
-    const { error: sectionsError } = await client
-      .from('sections')
-      .insert(sections.map((s) => ({ ...s, lesson_id: lessonId })))
-    if (sectionsError) {
-      // 4. Don't leave a lesson with no sections behind. TODO(A3.1): instructors have no DELETE
-      // policy on lessons yet, so RLS currently turns this into a silent no-op (asked the lead).
-      await client.from('lessons').delete().eq('id', lessonId)
-      throw new Error(sectionsError.message)
-    }
-  }
-
-  // 5. The form can use the id to link to the new lesson.
-  return lessonId
+  const { data, error } = await client.rpc('create_lesson', {
+    p_course_id: lesson.course_id,
+    p_title: lesson.title,
+    p_description: lesson.description,
+    // Array order is section order: the function numbers them 1, 2, 3...
+    p_sections: sections.map((s) => ({ title: s.title, content: s.content })),
+  })
+  if (error) throw new Error(error.message)
+  return String(data)
 }
