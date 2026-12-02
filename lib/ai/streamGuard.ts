@@ -10,7 +10,7 @@
 
 import {
     capReply,
-    isFilterableAnswer,
+    guardApplies,
     leaksAnswer,
     EMPTY_REPLY_FALLBACK,
     HINT_FALLBACK,
@@ -46,15 +46,23 @@ export const holdbackFor = (answer: string) => answer.length * 2 + 16
 //
 // `correctAnswer` is only present for exercise context; plain chat has nothing to protect
 // and streams with no holdback at all. The same goes for an answer the leak filter declines
-// to judge (too short, a common English word, or already visible in the question — see
-// isFilterableAnswer): the guard could never fire for it, so withholding text would only
-// add delay. `question` is what makes that last rule work; pass it whenever you have it.
+// to judge (too short, a common English word, already visible in the question, or already
+// written by the learner — see guardApplies): the guard could never fire for it, so
+// withholding text would only add delay.
+//
+// `question` and `learnerText` are what make the last two rules work; pass them whenever you
+// have them. `learnerText` is the learner's own words only — their turns and their recorded
+// attempt, never Malami's replies, or one leak would disarm the guard for good.
+//
+// A learner who has already solved the exercise therefore gets their reply with no holdback
+// at all: slightly faster, and in exchange the model is free to tell them they are right.
 export async function* guardedStream(
     source: AsyncIterable<string>,
     correctAnswer?: string,
     question = '',
+    learnerText = '',
 ): AsyncGenerator<Frame> {
-    const answer = correctAnswer && isFilterableAnswer(correctAnswer, question) ? correctAnswer : undefined
+    const answer = correctAnswer && guardApplies(correctAnswer, question, learnerText) ? correctAnswer : undefined
     const holdback = answer ? holdbackFor(answer) : 0
     let accumulated = ''
     let flushed = 0
