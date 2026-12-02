@@ -144,13 +144,20 @@ export async function createLesson(
   sections: NewSection[],
   client: SupabaseClient = browserClient
 ): Promise<string> {
+  // Without a course the database would answer with a raw "invalid input syntax for type uuid".
+  if (!lesson.course_id) throw new Error('Choose a course for this lesson')
+
   const { data, error } = await client.rpc('create_lesson', {
     p_course_id: lesson.course_id,
     p_title: lesson.title,
-    p_description: lesson.description,
+    // ?? null: an undefined key is dropped from the request, and then Supabase cannot find the
+    // function, because it matches functions by the names of the arguments it receives.
+    p_description: lesson.description ?? null,
     // Array order is section order: the function numbers them 1, 2, 3...
-    p_sections: sections.map((s) => ({ title: s.title, content: s.content })),
+    p_sections: sections.map((s) => ({ title: s.title, content: s.content ?? null })),
   })
   if (error) throw new Error(error.message)
-  return String(data)
+  // The function always returns an id or raises, but never report success without one.
+  if (typeof data !== 'string' || data === '') throw new Error('The lesson was not saved')
+  return data
 }

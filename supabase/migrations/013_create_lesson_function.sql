@@ -37,21 +37,19 @@ BEGIN
         RAISE EXCEPTION 'Only instructors can create lessons';
     END IF;
 
-    -- FOR UPDATE locks the course row until the function ends, so two lessons saved at the same
-    -- moment cannot both get the same lesson_order.
-    SELECT instructor_id INTO course_owner
-    FROM public.courses
-    WHERE id = p_course_id
-    FOR UPDATE;
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Course not found';
-    END IF;
-    -- The card's rule: instructors only in their own courses. Admins may use any course.
+    -- The card's rule: instructors only in their own courses. Admins may use any course. An
+    -- instructor gets the same message whether the course is someone else's or does not exist,
+    -- like create_regular_class, so the message does not reveal which course ids exist.
+    SELECT instructor_id INTO course_owner FROM public.courses WHERE id = p_course_id;
     IF caller_role = 'instructor' AND course_owner IS DISTINCT FROM caller THEN
         RAISE EXCEPTION 'You can only create lessons in your own courses';
     END IF;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Course not found';
+    END IF;
 
-    IF p_title IS NULL OR length(trim(p_title)) = 0 THEN
+    -- ~ '\S' means "has at least one character that is not whitespace" (spaces, tabs, newlines).
+    IF p_title IS NULL OR p_title !~ '\S' THEN
         RAISE EXCEPTION 'A lesson needs a title';
     END IF;
     IF p_sections IS NULL OR jsonb_typeof(p_sections) <> 'array' THEN
@@ -60,26 +58,43 @@ BEGIN
     IF jsonb_array_length(p_sections) = 0 THEN
         RAISE EXCEPTION 'A lesson needs at least one section';
     END IF;
+    -- Each section must be an object whose title is a JSON string with real text in it.
     IF EXISTS (
         SELECT 1 FROM jsonb_array_elements(p_sections) AS s(elem)
-        WHERE length(trim(COALESCE(s.elem ->> 'title', ''))) = 0
+        WHERE jsonb_typeof(s.elem -> 'title') IS DISTINCT FROM 'string'
+           OR (s.elem ->> 'title') !~ '\S'
     ) THEN
         RAISE EXCEPTION 'Every section needs a title';
     END IF;
+    -- Content is optional, but when it is there it must be text.
+    IF EXISTS (
+        SELECT 1 FROM jsonb_array_elements(p_sections) AS s(elem)
+        WHERE COALESCE(jsonb_typeof(s.elem -> 'content'), 'null') NOT IN ('string', 'null')
+    ) THEN
+        RAISE EXCEPTION 'Section content must be text';
+    END IF;
+
+    -- Lock the course row (only after the checks pass) until the function ends, so two lessons
+    -- saved at the same moment cannot both get the same lesson_order. NO KEY UPDATE is the
+    -- weakest lock that does this; it does not block students enrolling in the course meanwhile.
+    PERFORM 1 FROM public.courses WHERE id = p_course_id FOR NO KEY UPDATE;
 
     SELECT COALESCE(MAX(lesson_order), 0) + 1 INTO next_order
     FROM public.lessons
     WHERE course_id = p_course_id;
 
+    -- Titles lose surrounding whitespace. Section content is stored exactly as typed (leading
+    -- spaces matter in code), and becomes NULL only when it is blank.
     INSERT INTO public.lessons (course_id, title, description, lesson_order)
-    VALUES (p_course_id, trim(p_title), NULLIF(trim(p_description), ''), next_order)
+    VALUES (p_course_id, regexp_replace(p_title, '^\s+|\s+$', '', 'g'),
+            CASE WHEN p_description ~ '\S' THEN p_description END, next_order)
     RETURNING id INTO new_lesson_id;
 
     -- WITH ORDINALITY numbers the array's elements 1, 2, 3..., which becomes section_order.
     INSERT INTO public.sections (lesson_id, title, content, section_order)
     SELECT new_lesson_id,
-           trim(s.elem ->> 'title'),
-           NULLIF(trim(s.elem ->> 'content'), ''),
+           regexp_replace(s.elem ->> 'title', '^\s+|\s+$', '', 'g'),
+           CASE WHEN (s.elem ->> 'content') ~ '\S' THEN s.elem ->> 'content' END,
            s.ord
     FROM jsonb_array_elements(p_sections) WITH ORDINALITY AS s(elem, ord);
 
