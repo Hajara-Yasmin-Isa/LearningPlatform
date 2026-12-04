@@ -16,6 +16,8 @@ export interface ChatOptions {
     // max tokens to generate — Ollama's name for it
     num_predict?: number
     temperature?: number
+    // B2.3: called once with token counts when the provider reports them (Cloudflare does; Ollama does not call it).
+    onUsage?: (usage: { prompt_tokens?: number | null; completion_tokens?: number | null; neurons?: number | null }) => void
 }
 
 // Thrown for anything that means "the model server didn't give us a reply":
@@ -36,7 +38,7 @@ const TIMEOUT_MS = 60_000
 const baseUrl = () => process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434'
 
 export async function ollamaChat(messages: ChatMessage[], options: ChatOptions = {}): Promise<string> {
-    const { model = process.env.OLLAMA_MODEL ?? DEFAULT_MODEL, ...modelOptions } = options
+    const { model = process.env.OLLAMA_MODEL ?? DEFAULT_MODEL, onUsage, ...modelOptions } = options
     const BASE_URL = baseUrl()
 
     let res: Response
@@ -75,7 +77,7 @@ export async function* ollamaChatStream(
     messages: ChatMessage[],
     options: ChatOptions & { signal?: AbortSignal } = {},
 ): AsyncGenerator<string> {
-    const { model = process.env.OLLAMA_MODEL ?? DEFAULT_MODEL, signal, ...modelOptions } = options
+    const { model = process.env.OLLAMA_MODEL ?? DEFAULT_MODEL, signal, onUsage, ...modelOptions } = options
     const BASE_URL = baseUrl()
 
     let res: Response
@@ -125,7 +127,7 @@ export async function* ollamaChatStream(
                 const trimmed = line.trim()
                 if (!trimmed) continue
 
-                let parsed: { message?: { content?: string }; done?: boolean; error?: string }
+                let parsed: { message?: { content?: string }; done?: boolean; error?: string; prompt_eval_count?: number; eval_count?: number }                
                 try {
                     parsed = JSON.parse(trimmed)
                 } catch {
@@ -140,7 +142,10 @@ export async function* ollamaChatStream(
                 if (parsed.message?.content) {
                     yield parsed.message.content
                 }
-                if (parsed.done) return
+                if (parsed.done) {
+                    onUsage?.({ prompt_tokens: parsed.prompt_eval_count ?? null, completion_tokens: parsed.eval_count ?? null, neurons: null })
+                    return
+                }            
             }
         }
     } finally {

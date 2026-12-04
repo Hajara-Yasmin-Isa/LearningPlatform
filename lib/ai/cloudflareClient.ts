@@ -59,6 +59,16 @@ function fragmentOf(event: unknown): string {
     return typeof delta === 'string' ? delta : ''
 }
 
+// Token counts arrive once, on the final event before [DONE], as
+// `{ "usage": { "prompt_tokens", "completion_tokens", ... } }`. Returns null on any other event.
+function usageOf(event: unknown): { prompt_tokens: number | null; completion_tokens: number | null; neurons: number | null } | null {
+    if (!event || typeof event !== 'object') return null
+    const u = (event as { usage?: Record<string, unknown> }).usage
+    if (!u || typeof u !== 'object') return null
+    const num = (v: unknown) => (typeof v === 'number' ? v : null)
+    return { prompt_tokens: num(u.prompt_tokens), completion_tokens: num(u.completion_tokens), neurons: num(u.neurons) }
+}
+
 // Same contract as ollamaChatStream: yields content fragments as they arrive, throws a
 // ModelUnavailableError for any failure, and cancels the upstream request when the caller
 // stops reading or aborts `signal`.
@@ -67,7 +77,7 @@ export async function* cloudflareChatStream(
     options: ChatOptions & { signal?: AbortSignal } = {},
 ): AsyncGenerator<string> {
     const { url, token } = config()
-    const { signal, num_predict, temperature } = options
+    const { signal, num_predict, temperature, onUsage } = options
 
     let res: Response
     try {
@@ -121,6 +131,8 @@ export async function* cloudflareChatStream(
                 } catch {
                     continue // a malformed event should not kill a stream that is otherwise fine
                 }
+                const usage = usageOf(event)
+                if (usage) onUsage?.(usage)
                 const fragment = fragmentOf(event)
                 if (fragment) yield fragment
             }

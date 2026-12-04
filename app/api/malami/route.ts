@@ -10,18 +10,33 @@ import {
     MAX_MESSAGE_CHARS,
     MAX_REPLY_TOKENS,
     OFF_TOPIC_REDIRECT,
+    MALAMI_PROMPT_VERSION,
     type ExerciseGrounding,
     type Grounding,
 } from '@/lib/ai/malamiPrompt'
+import { currentModelName } from '@/lib/ai/modelClient'
+import {
+    logMessage,
+    startConversation,
+    verifyConversation,
+    type ModelUsage,
+} from '@/lib/ai/telemetry'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 // POST /api/malami
-// body: { messages: ChatMessage[], context?: { lessonId?, exerciseId?, userAnswer? } }
+// body: { messages: ChatMessage[], context?: { lessonId?, exerciseId?, userAnswer? }, conversationId? }
 // reply: every 200 is NDJSON, one frame per line (the frames are defined in
 //        lib/ai/streamGuard.ts); anything that fails before the stream opens is an
 //        ordinary non-200 with a JSON { error } body.
 //
 // One pipeline, multiple entry points: a plain chat is messages only;
 // an exercise hint is the same call with context.exerciseId set.
+//
+// B2.3 telemetry: each turn is written to ai_conversations / ai_messages under
+// the learner's own session (RLS applies). The first reply's `done` frame
+// carries the conversationId; the client sends it back on later turns so they
+// land in the same conversation. Each reply's `done` frame also carries its
+// messageId so the learner can rate it. Telemetry never blocks a reply.
 
 // How long the host may let one call run. Without this line the platform's own default
 // applies instead, and Vercel's has been as low as 10 s, which would cut a healthy reply
@@ -44,6 +59,13 @@ const NDJSON_HEADERS = {
     'Cache-Control': 'no-cache, no-transform',
 }
 
+// What the telemetry needs to know about the call, threaded through to the stream.
+interface Telemetry {
+    supabase: SupabaseClient
+    conversationId: string | null
+    startedAt: number
+}
+
 export async function POST(request: NextRequest) {
     try {
         const supabase = await createServerClient()
@@ -59,7 +81,7 @@ export async function POST(request: NextRequest) {
         // A body that is not JSON, or not an object, is the caller's mistake, so it gets a
         // 400 that says so. Left to the catch block below it would become a 500, which
         // tells the caller nothing and wakes up whoever watches the error logs for no reason.
-        let body: { messages?: unknown; context?: unknown }
+        let body: { messages?: unknown; context?: unknown; conversationId?: unknown }
         try {
             body = await request.json()
         } catch {
@@ -79,12 +101,41 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'messages must be a non-empty array ending with a user turn' }, { status: 400 })
         }
 
+        // B2.3: find or create the conversation row. A conversationId from the client is
+        // only honoured if RLS lets this user see it; otherwise a fresh one is started.
+        let conversationId: string | null = null
+        if (typeof body.conversationId === 'string' && UUID.test(body.conversationId)) {
+            conversationId = await verifyConversation(supabase, body.conversationId)
+        }
+        if (!conversationId) {
+            conversationId = await startConversation(supabase, {
+                userId: user.id,
+                lessonId: context.lessonId ?? null,
+                exerciseId: context.exerciseId ?? null,
+                model: currentModelName(),
+                promptVersion: MALAMI_PROMPT_VERSION,
+            })
+        }
+
+        // B2.3: log the learner's turn before anything can fail downstream, so an outage
+        // still leaves a record of what was asked.
+        const latest = messages[messages.length - 1].content
+        if (conversationId) {
+            await logMessage(supabase, { conversationId, role: 'user', content: latest })
+        }
+        const telemetry: Telemetry = { supabase, conversationId, startedAt: Date.now() }
+
         // topic boundary in code (prompt handles the rest). A canned reply that never reaches
         // the model still travels in the same frame format as a generated one, so the client
         // never has to guess which of two shapes it is parsing.
-        const latest = messages[messages.length - 1].content
         if (isOffTopic(latest)) {
-            return frameResponse([{ type: 'token', content: OFF_TOPIC_REDIRECT }, { type: 'done' }])
+            const messageId = conversationId
+                ? await logMessage(supabase, { conversationId, role: 'assistant', content: OFF_TOPIC_REDIRECT, latencyMs: 0 })
+                : null
+            return frameResponse([
+                { type: 'token', content: OFF_TOPIC_REDIRECT },
+                doneFrame(conversationId, messageId),
+            ])
         }
 
         // grounding: fetched server-side, never trusted from the client
@@ -123,6 +174,7 @@ export async function POST(request: NextRequest) {
         return await streamReply(
             buildModelMessages(grounding, messages, context.userAnswer),
             grounding.exercise,
+            telemetry,
         )
 
     } catch (e) {
@@ -144,6 +196,14 @@ export async function POST(request: NextRequest) {
     }
 }
 
+function doneFrame(conversationId: string | null, messageId: string | null): Frame {
+    return {
+        type: 'done',
+        ...(conversationId ? { conversationId } : {}),
+        ...(messageId ? { messageId } : {}),
+    }
+}
+
 // A fixed set of frames sent as one body, for replies that never reach the model.
 function frameResponse(frames: Frame[]): Response {
     return new Response(frames.map((f) => JSON.stringify(f) + '\n').join(''), { headers: NDJSON_HEADERS })
@@ -160,12 +220,22 @@ function frameResponse(frames: Frame[]): Response {
 // has already gone out, so anything that fails after that has to travel as an error frame.
 // Waiting for the first frame costs nothing visible: the page shows a typing indicator
 // until the first token arrives either way.
-async function streamReply(messages: ChatMessage[], exercise?: ExerciseGrounding): Promise<Response> {
+//
+// B2.3: the reply text is accumulated as frames pass (tokens append, replace resets) so
+// what gets logged is exactly what the learner saw after the guard. The assistant row is
+// written when the `done` frame arrives, and the frame goes out carrying the row's id.
+async function streamReply(
+    messages: ChatMessage[],
+    exercise: ExerciseGrounding | undefined,
+    telemetry: Telemetry,
+): Promise<Response> {
     const abort = new AbortController()
+    let usage: ModelUsage | null = null
     const source = chatStream(messages, {
         num_predict: MAX_REPLY_TOKENS,
         temperature: 0.4,
         signal: abort.signal,
+        onUsage: (u) => { usage = u },
     })
     const frames = guardedStream(source, exercise?.correctAnswer, exercise?.question)
     const first = await frames.next()
@@ -173,12 +243,41 @@ async function streamReply(messages: ChatMessage[], exercise?: ExerciseGrounding
     const encoder = new TextEncoder()
     const stream = new ReadableStream<Uint8Array>({
         async start(controller) {
+            let reply = ''
+            let logged = false
+
             const send = (frame: Frame) =>
                 controller.enqueue(encoder.encode(JSON.stringify(frame) + '\n'))
 
+            // Writes the assistant row once, then sends `done` with the ids attached.
+            const finish = async () => {
+                if (logged) return
+                logged = true
+                const { supabase, conversationId, startedAt } = telemetry
+                const messageId = conversationId && reply
+                    ? await logMessage(supabase, {
+                        conversationId,
+                        role: 'assistant',
+                        content: reply,
+                        latencyMs: Date.now() - startedAt,
+                        usage,
+                    })
+                    : null
+                send(doneFrame(conversationId, messageId))
+            }
+
+            const handle = async (frame: Frame) => {
+                if (frame.type === 'token') reply += frame.content
+                else if (frame.type === 'replace') reply = frame.content
+                if (frame.type === 'done') await finish()
+                else send(frame)
+            }
+
             try {
-                if (!first.done) send(first.value)
-                for await (const frame of frames) send(frame)
+                if (!first.done) await handle(first.value)
+                for await (const frame of frames) await handle(frame)
+                // Stream ended without a done frame (host time limit): still log what arrived.
+                if (!logged && !abort.signal.aborted) await finish()
             } catch (e) {
                 // The learner left mid-reply: the stream is already closed and there is
                 // nobody to tell.
