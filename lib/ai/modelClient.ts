@@ -5,7 +5,7 @@
 //
 // Switching provider, or rolling back to Ollama, is this one environment variable.
 
-import { cloudflareChatStream } from './cloudflareClient'
+import { cloudflareChatStream, DEFAULT_CLOUDFLARE_MODEL } from './cloudflareClient'
 import { ollamaChatStream, type ChatMessage, type ChatOptions } from './ollamaClient'
 
 export { ModelUnavailableError } from './modelErrors'
@@ -24,4 +24,11 @@ export function chatStream(
     return currentProvider() === 'cloudflare'
         ? cloudflareChatStream(messages, options)
         : ollamaChatStream(messages, options)
+}
+
+// B2.3: the model name recorded on each ai_conversations row.
+export function currentModelName(): string {
+    return currentProvider() === 'cloudflare'
+        ? (process.env.CLOUDFLARE_MODEL?.trim() || DEFAULT_CLOUDFLARE_MODEL)
+        : (process.env.OLLAMA_MODEL ?? 'llama3.2')
 }

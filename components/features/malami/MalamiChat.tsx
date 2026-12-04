@@ -24,7 +24,7 @@ export default function MalamiChat({
   context?: MalamiContext
   exercise?: ExerciseSummary
 }) {
-  const { messages, pending, error, send, retry } = useMalamiChat(context)
+  const { messages, pending, error, send, retry, rate } = useMalamiChat(context)
   const bottomRef = useRef<HTMLDivElement>(null)
   const autoStarted = useRef(false)
 
@@ -67,7 +67,9 @@ export default function MalamiChat({
           // for the user to finish what they are doing first.
           <div role="log" aria-live="polite" className="flex flex-col gap-3">
             {messages.map((m) =>
-              m.content === '' ? null : <MessageBubble key={m.id} message={m} />,
+              m.content === '' ? null : (
+                <MessageBubble key={m.id} message={m} onRate={(h) => rate(m.id, h)} />
+              ),
             )}
             {awaitingFirstToken && <TypingIndicator />}
             {error && <ErrorNotice error={error} onRetry={retry} />}
