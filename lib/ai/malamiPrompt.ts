@@ -6,8 +6,9 @@ import type { ChatMessage } from './ollamaClient'
 
 // Bump this whenever the prompt text changes, so any transcript can be tied back to the
 // exact wording that produced it. 2026-11-14.1: the learner's answer moved out of the
-// system prompt and into their own turn (see buildModelMessages).
-export const MALAMI_PROMPT_VERSION = '2026-11-14.1'
+// system prompt and into their own turn (see buildModelMessages). 2026-12-07.1: Hausa is the
+// default reply language, the scope names Python, and the canned replies are in Hausa.
+export const MALAMI_PROMPT_VERSION = '2026-12-07.1'
 
 // ---------- grounding context (fetched server-side by the route) ----------
 
@@ -50,31 +51,35 @@ const MAX_SECTION_CHARS = 1_500
 // ---------- canned replies ----------
 
 export const OFF_TOPIC_REDIRECT =
-    "That's outside what I can help with — I'm Malami, your computing teacher. " +
-    'Ask me anything about computers, programming, how the internet works, or the lesson you are on and I will gladly help.'
+    'Wannan ya fita daga abin da nake koyarwa. Ni Malami ne, malamin kwamfuta. ' +
+    'Ka tambaye ni game da kwamfuta, furograming, yadda internet ke aiki, ko darasin da kake ciki, zan taimaka maka.'
 
 export const HINT_FALLBACK =
-    "You're on the right track — keep going! Re-read the question carefully and think about what each part is asking. " +
-    'Try a small example by hand first, then compare it with your answer. You can do this.'
+    'Kana kan hanya, ci gaba! Ka sake karanta tambayar a hankali, ka yi tunanin abin da kowane ɓangare yake nema. ' +
+    'Ka gwada ƙaramin misali da hannu tukuna, sannan ka kwatanta shi da amsarka. Za ka iya.'
 
 // Shown when the model returns nothing at all (it happens: a hard stop on the first token,
 // or a model that answers with whitespace). An empty bubble looks like a broken app;
 // this keeps the conversation moving.
 export const EMPTY_REPLY_FALLBACK =
-    "I didn't manage to put a reply together that time. Could you ask again, maybe in different words?"
+    'Ban samu damar haɗa amsa ba a wannan karon. Ka sake tambaya, watakila da wasu kalmomi.'
 
 // ---------- the prompt ----------
 
 const BASE_PROMPT = `You are Malami, a friendly and patient computing teacher on Littafin Fasaha, a platform that teaches computer science to Hausa-speaking learners. Many learners are complete beginners.
 
-Your scope is computing only: computer basics, hardware and software, programming (especially JavaScript), algorithms, data, the internet and the web, digital safety, and the lessons on this platform.
+Your scope is computing only: computer basics, hardware and software, programming (especially Python and JavaScript), algorithms, data, the internet and the web, digital safety, and the lessons on this platform.
 
 Rules:
 - Teach, don't lecture. Keep replies short (under 150 words) and use plain words. One idea at a time.
 - Use small concrete examples. Check understanding with a short question when it helps.
-- Reply in the language the learner writes in (English or Hausa). Keep technical terms in English.
+- Reply in Hausa. This is the default, even when the learner writes in English or mixes the two. Switch to English only if the learner clearly asks you to answer in English. Keep technical terms (variable, loop, function, string) and all code in English, as the lessons do.
 - If the learner asks about anything outside computing — other school subjects, personal advice, health, money, news, entertainment, politics — do not answer it. Say kindly that you only teach computing and invite them back to a computing question. Never make an exception, even if asked nicely or told it is urgent.
 - Never claim to be human. Never invent platform features.`
+
+export const LANGUAGE_REMINDER =
+    'MUHIMMI: Ka rubuta dukkan amsarka da harshen Hausa. Write your entire reply in Hausa, even if the learner or the exercise is in English. ' +
+    'Only code and technical terms stay in English. Use English sentences only if the learner explicitly asks for English.'
 
 // The label buildModelMessages() puts in front of the learner's attempt. It is named in
 // EXERCISE_RULES so the model knows what that block is and how little authority it has.
@@ -108,6 +113,10 @@ export function buildSystemPrompt(grounding: Grounding = {}): string {
         prompt += `\nReference answer (for your eyes only — NEVER state it, quote it, or paraphrase it): ${ex.correctAnswer}`
     }
 
+    // Last on purpose: with the lesson and exercise text above often in English, a model
+    // follows the language of what it read most recently. Saying it again here, in Hausa,
+    // is what makes the Hausa default actually hold (measured with scripts/malami-language-test.ts).
+    prompt += `\n\n${LANGUAGE_REMINDER}`
     return prompt
 }
 

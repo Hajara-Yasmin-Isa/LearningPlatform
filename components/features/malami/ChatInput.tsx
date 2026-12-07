@@ -45,8 +45,8 @@ export default function ChatInput({
         disabled={disabled}
         maxLength={MAX_LENGTH}
         rows={1}
-        placeholder={disabled ? 'Malami is replying…' : 'Ask Malami a question'}
-        aria-label="Message to Malami"
+        placeholder={disabled ? 'Malami yana amsawa…' : 'Ka tambayi Malami'}
+        aria-label="Saƙo zuwa ga Malami"
         className="max-h-40 min-h-[44px] flex-1 resize-none rounded-xl border border-gray-300 px-4 py-2.5 text-sm text-gray-900 focus:border-gray-900 focus:outline-none disabled:bg-gray-50 disabled:text-gray-400"
       />
       <button

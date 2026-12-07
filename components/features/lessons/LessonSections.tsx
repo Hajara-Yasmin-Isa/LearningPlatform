@@ -3,6 +3,7 @@
 import ExerciseBlock from './ExerciseBlock'
 import SectionContent from './SectionContent'
 import LessonVideo from './LessonVideo'
+import AskMalamiAboutLesson from './AskMalamiAboutLesson'
 import { Exercise, Section, Lesson, SectionVideo } from '@/types/database'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
@@ -145,6 +146,9 @@ export default function LessonSections({ courseId, sections, userId, lessonId, l
                 </h2>
                 {currentSection.video && <LessonVideo key={currentSection.id} video={currentSection.video} />}
                 <SectionContent content={currentSection.content} />
+                <div className="mb-6">
+                    <AskMalamiAboutLesson lessonId={lessonId} />
+                </div>
 
                 <div className="space-y-4">
                     {currentSection.exercises.map((exercise) => (

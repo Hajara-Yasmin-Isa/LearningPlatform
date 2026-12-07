@@ -4,11 +4,10 @@ import type { MalamiContext } from './types'
 // fetches the real lesson/exercise content server-side from these ids; the
 // chip only reflects that an id was passed.
 export default function ContextChip({ context }: { context: MalamiContext }) {
-  // TODO: copy — lead to decide the wording (and whether to show the lesson title)
   const label = context.exerciseId
-    ? 'Helping with your exercise'
+    ? 'Ina taimaka maka da wannan aikin'
     : context.lessonId
-      ? 'Helping with your lesson'
+      ? 'Ina taimaka maka da wannan darasin'
       : null
 
   if (!label) return null

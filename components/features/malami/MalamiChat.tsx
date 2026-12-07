@@ -14,8 +14,7 @@ import type { MalamiContext } from './types'
 // Opens the conversation for a learner arriving from a failed exercise, so the first thing
 // they see is a hint rather than an empty box they have to find words for. Sent as their
 // turn because it is their request — they asked for help by coming here.
-// TODO: copy — Hausa wording from the team lead
-const EXERCISE_OPENING = 'I got this exercise wrong. Can you help me understand it?'
+const EXERCISE_OPENING = 'Ban amsa wannan tambayar daidai ba. Za ka taimaka min in fahimce ta?'
 
 export default function MalamiChat({
   context,
@@ -53,7 +52,6 @@ export default function MalamiChat({
       <header className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
         <div>
           <h1 className="text-base font-semibold text-gray-900">Malamin AI</h1>
-          <p className="text-xs text-gray-500">Your computing teacher</p>
         </div>
         {context && <ContextChip context={context} />}
       </header>
