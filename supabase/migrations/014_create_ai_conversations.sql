@@ -1,4 +1,4 @@
--- 013_create_ai_conversations.sql
+-- 014_create_ai_conversations.sql
 -- B2.3: conversation telemetry for Malami (ai_conversations + ai_messages).
 --
 -- Privacy line (do not cross): message content is sensitive learner data.

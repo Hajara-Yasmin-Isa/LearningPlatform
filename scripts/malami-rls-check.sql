@@ -1,6 +1,6 @@
 -- scripts/malami-rls-check.sql
 -- Verifies the B2.3 RLS as three personas: student, stranger, instructor.
--- Run in the Supabase SQL editor (or psql) AFTER migration 013 is applied.
+-- Run in the Supabase SQL editor (or psql) AFTER migration 014 is applied.
 -- Everything runs inside one transaction and is rolled back at the end, so
 -- it leaves no data behind.
 --

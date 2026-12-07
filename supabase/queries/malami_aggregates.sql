@@ -2,7 +2,7 @@
 -- Starter aggregate queries for sprint 4 (B4.2 / B4.3 / A4.3).
 --
 -- Two audiences:
---   * Instructors call the SECURITY DEFINER functions from migration 013.
+--   * Instructors call the SECURITY DEFINER functions from migration 014.
 --     Those are the ONLY sanctioned path for instructors. They return counts
 --     and rates, never content, and return nothing unless the caller teaches
 --     the course.
