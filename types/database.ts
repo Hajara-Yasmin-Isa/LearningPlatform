@@ -18,6 +18,20 @@ export interface Section {
   content: string | null
   section_order: number
   created_at: string
+  // Optional instructor video (migration 016). Keys point into the private R2 bucket;
+  // the lesson page turns them into short-lived links (see SectionVideo).
+  video_key?: string | null
+  video_bytes?: number | null
+  video_seconds?: number | null
+  poster_key?: string | null
+}
+
+// What the browser gets for a section's video: signed links that expire, never the keys.
+export interface SectionVideo {
+  src: string
+  poster: string | null
+  bytes: number | null
+  seconds: number | null
 }
 
 export interface Exercise {
