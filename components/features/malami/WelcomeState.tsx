@@ -17,9 +17,9 @@ export default function WelcomeState({
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-900 text-xl font-semibold text-white">
         M
       </div>
-      <h2 className="text-lg font-semibold text-gray-900">Sannu, ni ne Malami</h2>
+      <h2 className="text-lg font-semibold text-gray-900">Sannu, ni ne Malamin AI</h2>
       <p className="mt-2 max-w-sm text-sm text-gray-600">
-        Ka tambaye ni komai game da kwamfuta da programming, zan taimaka maka ka fahimta.
+        Ka tambaye ni komai game da kwamfuta da furograming, zan taimaka maka ka fahimta.
       </p>
 
       <div className="mt-6 flex flex-wrap justify-center gap-2">

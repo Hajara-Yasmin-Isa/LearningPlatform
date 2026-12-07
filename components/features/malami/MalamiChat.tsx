@@ -52,7 +52,6 @@ export default function MalamiChat({
       <header className="flex items-center justify-between border-b border-gray-200 px-5 py-3">
         <div>
           <h1 className="text-base font-semibold text-gray-900">Malamin AI</h1>
-          <p className="text-xs text-gray-500">Malaminka na kwamfuta</p>
         </div>
         {context && <ContextChip context={context} />}
       </header>

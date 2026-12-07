@@ -52,7 +52,7 @@ const MAX_SECTION_CHARS = 1_500
 
 export const OFF_TOPIC_REDIRECT =
     'Wannan ya fita daga abin da nake koyarwa. Ni Malami ne, malamin kwamfuta. ' +
-    'Ka tambaye ni game da kwamfuta, programming, yadda internet ke aiki, ko darasin da kake ciki, zan taimaka maka.'
+    'Ka tambaye ni game da kwamfuta, furograming, yadda internet ke aiki, ko darasin da kake ciki, zan taimaka maka.'
 
 export const HINT_FALLBACK =
     'Kana kan hanya, ci gaba! Ka sake karanta tambayar a hankali, ka yi tunanin abin da kowane ɓangare yake nema. ' +

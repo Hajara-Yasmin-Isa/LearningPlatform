@@ -33,7 +33,7 @@ export default function ErrorNotice({
     // Friendly 503 state: the model server is down or unreachable.
     return (
       <Notice>
-        Malami yana ɗan hutawa, ba zai iya amsawa yanzu ba. Bayan minti ɗaya ka{' '}
+        Malami yana yin wani aiki, ba zai iya amsawa yanzu ba. Bayan minti ɗaya ka{' '}
         <RetryButton onRetry={onRetry} />.
       </Notice>
     )
