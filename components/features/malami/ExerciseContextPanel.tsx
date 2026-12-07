@@ -16,9 +16,8 @@ export interface ExerciseSummary {
 export default function ExerciseContextPanel({ exercise }: { exercise: ExerciseSummary }) {
     return (
         <div className="border-b border-gray-200 bg-gray-50 px-5 py-3">
-            {/* TODO: copy — Hausa wording from the team lead */}
             <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-                The exercise
+                Tambayar
             </p>
             <p className="mt-1 text-sm text-gray-900">{exercise.question}</p>
 
@@ -41,8 +40,7 @@ export default function ExerciseContextPanel({ exercise }: { exercise: ExerciseS
 
             {exercise.userAnswer && (
                 <p className="mt-2 text-xs text-gray-600">
-                    {/* TODO: copy */}
-                    You answered:{' '}
+                    Amsarka:{' '}
                     <span className="font-medium text-gray-900">{exercise.userAnswer}</span>
                 </p>
             )}
