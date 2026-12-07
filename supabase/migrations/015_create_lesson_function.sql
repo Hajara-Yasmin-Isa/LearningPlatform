@@ -1,4 +1,4 @@
--- 013_create_lesson_function.sql (A3.1): instructors create a lesson and its sections in one step
+-- 015_create_lesson_function.sql (A3.1): instructors create a lesson and its sections in one step
 --
 -- Design decided with Hisa (Slack, Dec 1 2026), modelled on create_regular_class in 012:
 --  - create_lesson() is the ONLY way an instructor creates a lesson. There are no instructor INSERT
