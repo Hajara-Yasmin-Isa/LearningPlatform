@@ -149,3 +149,8 @@ export interface EnrolledStudent {
   name: string | null
   courses: EnrolledStudentCourse[]
 }
+
+// What the Create Lesson form sends to createLesson (A3.1). No lesson_order or section_order:
+// create_lesson() numbers the lesson within its course and the sections by their array position.
+export type NewLesson = Pick<Lesson, 'course_id' | 'title' | 'description'>
+export type NewSection = Pick<Section, 'title' | 'content'>

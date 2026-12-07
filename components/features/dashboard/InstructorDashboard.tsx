@@ -80,6 +80,9 @@ export function InstructorDashboard({ instructorId }: InstructorDashboardProps) 
   const [status, setStatus] = useState<LoadStatus>('loading')
   const [stats, setStats] = useState<InstructorCourseStats[]>([])
   const [students, setStudents] = useState<EnrolledStudent[]>([])
+  // Bumped after a lesson is saved. It is in the effect's dependency list below, so changing
+  // it runs the load again and the section counts include the new lesson.
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -103,7 +106,7 @@ export function InstructorDashboard({ instructorId }: InstructorDashboardProps) 
     return () => {
       cancelled = true
     }
-  }, [instructorId])
+  }, [instructorId, reloadKey])
 
   return (
     <div className="space-y-8">
@@ -164,7 +167,7 @@ export function InstructorDashboard({ instructorId }: InstructorDashboardProps) 
 
         {/* Tab content */}
         <div className="p-6">
-          {activeTab === 'create-lesson' && <CreateLessonTab />}
+          {activeTab === 'create-lesson' && <CreateLessonTab courses={stats} status={status} onSaved={() => setReloadKey((k) => k + 1)} />}
           {activeTab === 'analytics' && <AnalyticsTab stats={stats} status={status} />}
           {activeTab === 'manage-students' && <ManageStudentsTab students={students} status={status} />}
         </div>
