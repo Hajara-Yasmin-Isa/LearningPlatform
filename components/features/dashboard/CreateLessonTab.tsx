@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import type { Lesson, Section } from '@/types/database'
+import { createLesson } from '@/lib/supabase/instructor'
+import type { InstructorCourseStats, Lesson, Section } from '@/types/database'
+import type { LoadStatus } from './dashboardTypes'
 
 // What the form holds while the instructor types. Controlled inputs need strings, never
 // null, so this is deliberately not the database Section type. `id` is a client-only key
@@ -12,10 +14,10 @@ interface DraftSection {
   content: string
 }
 
-// What Check logs today and the save function receives in sprint 3 (A3.1). Built from the
-// database types on purpose: if a column is renamed, this file stops compiling instead of
-// the save failing at runtime. course_id and lesson_order are left out because they come
-// from the Course selector, which is still a placeholder below.
+// What handleSave sends to createLesson (A3.1). Built from the database types
+// on purpose: if a column is renamed, this file stops compiling instead of the save failing at
+// runtime. course_id is left out because it comes from the Course selector (courseId state),
+// and lesson_order because create_lesson() in the database assigns it.
 type LessonDraft = Pick<Lesson, 'title' | 'description'> & {
   sections: Pick<Section, 'title' | 'content' | 'section_order'>[]
 }
@@ -23,6 +25,7 @@ type LessonDraft = Pick<Lesson, 'title' | 'description'> & {
 interface FormErrors {
   title?: string
   sections?: string
+  course?: string
 }
 
 // crypto.randomUUID only exists in a secure context (https, or localhost). Opening a dev
@@ -57,14 +60,22 @@ function toLessonDraft(title: string, description: string, sections: DraftSectio
 }
 
 const inputClass =
-  'w-full h-10 bg-white rounded-lg border border-gray-200 px-3 focus:outline-none focus:ring-2 focus:ring-blue-600'
+  'w-full h-10 bg-white rounded-lg border border-gray-200 px-3 focus:outline-none focus:ring-2 focus:ring-blue-600 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed'
 const textareaClass =
   'w-full bg-white rounded-lg border border-gray-200 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-600 resize-none'
 const smallButtonClass =
   'px-2 py-1 text-sm border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed'
 
-export function CreateLessonTab() {
+interface CreateLessonTabProps {
+  courses: InstructorCourseStats[]
+  status: LoadStatus
+  // Called after a successful save so the dashboard can reload its data.
+  onSaved: () => void
+}
+
+export function CreateLessonTab({ courses, status, onSaved }: CreateLessonTabProps) {
   const [title, setTitle] = useState('')
+  const [courseId, setCourseId] = useState('')
   const [description, setDescription] = useState('')
   // The function form runs once, on the first render. Passing `[newSection()]` directly
   // would build a fresh section (and a fresh id) on every render, only to throw it away.
@@ -93,6 +104,7 @@ export function CreateLessonTab() {
 
   function validateForm(): boolean {
     const newErrors: FormErrors = {}
+    if (courseId === '') newErrors.course = 'Choose a course'
     if (title.trim() === '') newErrors.title = 'A title is required'
     if (sections.length === 0) newErrors.sections = 'Add at least one section'
     sections.forEach((section, index) => {
@@ -104,32 +116,35 @@ export function CreateLessonTab() {
     return Object.keys(newErrors).length === 0
   }
 
-  function handleValidate() {
-    if (validateForm()) {
-      console.log(toLessonDraft(title, description, sections))
-    }
-  }
-
   const [success, setSuccess] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-
+    setSuccess(false)
     if (!validateForm()) return
 
     setIsSaving(true)
     setSaveError(null)
-    setSuccess(false)
 
     try {
 
       //Build Lesson Draft
       const draft = toLessonDraft(title, description, sections)
 
-      /**await createLesson()  **/
-      
+      await createLesson(
+        { course_id: courseId, title: draft.title, description: draft.description },
+        draft.sections
+      )
+      onSaved()
+
+      // Clear the form so pressing Save again cannot create the same lesson twice. The course
+      // stays chosen: instructors often add several lessons to one course in a row.
+      setTitle('')
+      setDescription('')
+      setSections([newSection()])
+
       //Update Success Status
       setSuccess(true)
 
@@ -166,10 +181,30 @@ export function CreateLessonTab() {
             {errors.title && <p className="text-sm text-red-600">{errors.title}</p>}
           </div>
           <div className="space-y-1">
-            {/* Placeholder until A3.1: saving needs a course_id, so the selector arrives with saving. */}
-            <label className="block text-sm font-medium text-gray-700">Course</label>
-            <div className="w-full h-10 bg-gray-100 rounded-lg border border-gray-200" />
-            <p className="text-xs text-gray-400">Course selection arrives with saving</p>
+            <label htmlFor="lesson-course" className="block text-sm font-medium text-gray-700">Course</label>
+            <select
+              id="lesson-course"
+              className={inputClass}
+              value={courseId}
+              onChange={(e) => setCourseId(e.target.value)}
+              disabled={status !== 'ready' || courses.length === 0}
+            >
+              <option value="">Choose a course</option>
+              {courses.map((course) => (
+                <option key={course.courseId} value={course.courseId}>
+                  {course.title}
+                </option>
+              ))}
+            </select>
+            {errors.course && <p className="text-sm text-red-600">{errors.course}</p>}
+            {/* An empty list means three different things; say which, like AnalyticsTab does. */}
+            {status === 'loading' && <p className="text-sm text-gray-500">Loading your courses...</p>}
+            {status === 'error' && (
+              <p className="text-sm text-red-600">Could not load your courses. Refresh the page to try again.</p>
+            )}
+            {status === 'ready' && courses.length === 0 && (
+              <p className="text-sm text-gray-500">You have no courses yet, so there is nowhere to save a lesson.</p>
+            )}
           </div>
         </div>
 
@@ -261,14 +296,6 @@ export function CreateLessonTab() {
             className="px-4 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-50"
           >
             {isSaving ? 'Saving...' : 'Save Lesson'}
-          </button>
-          <button
-            type="button"
-            className="px-4 py-2 rounded-lg bg-blue-600 text-white"
-            disabled={isSaving}
-            onClick={handleValidate}
-          >
-            Check lesson
           </button>
           {saveError && (
             <p className="text-sm text-red-600">{saveError}</p>
