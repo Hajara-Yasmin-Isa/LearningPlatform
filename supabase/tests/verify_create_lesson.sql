@@ -1,7 +1,7 @@
--- Verification for 013_create_lesson_function.sql (A3.1).
+-- Verification for 015_create_lesson_function.sql (A3.1).
 --
 -- How to run: like verify_classes_rls.sql. In the Supabase SQL editor (or psql) against a DEV
--- database with 013 applied, fill in the three ids and run the whole file. It ends with a row
+-- database with 015 applied, fill in the three ids and run the whole file. It ends with a row
 -- saying PASS, or stops at the first check that fails with an error starting "FAIL n".
 -- Everything runs in a transaction that is rolled back, so nothing is saved.
 

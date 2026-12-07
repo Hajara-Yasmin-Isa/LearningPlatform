@@ -135,7 +135,7 @@ export async function getEnrolledStudents(
 }
 
 /**
- * A3.1: saves a new lesson and its sections through create_lesson() (migration 013) and returns
+ * A3.1: saves a new lesson and its sections through create_lesson() (migration 015) and returns
  * the new lesson's id. The database checks ownership and the inputs and saves all or nothing, so
  * there is nothing to clean up. Throws with the database's message, which the form shows inline.
  */
