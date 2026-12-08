@@ -2,7 +2,9 @@
 
 import ExerciseBlock from './ExerciseBlock'
 import SectionContent from './SectionContent'
-import { Exercise, Section, Lesson } from '@/types/database'
+import LessonVideo from './LessonVideo'
+import AskMalamiAboutLesson from './AskMalamiAboutLesson'
+import { Exercise, Section, Lesson, SectionVideo } from '@/types/database'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -12,6 +14,7 @@ import { getUserProgress, markSectionComplete, getLessonsByCourse, checkAndMarkL
 
 interface SectionWithExercises extends Section {
     exercises: Exercise[]
+    video?: SectionVideo | null
 }
 
 interface LessonSectionsProps {
@@ -141,7 +144,11 @@ export default function LessonSections({ courseId, sections, userId, lessonId, l
                         <span className="text-green-500 ml-2 text-lg">✓</span>
                     )}
                 </h2>
+                {currentSection.video && <LessonVideo key={currentSection.id} video={currentSection.video} />}
                 <SectionContent content={currentSection.content} />
+                <div className="mb-6">
+                    <AskMalamiAboutLesson lessonId={lessonId} />
+                </div>
 
                 <div className="space-y-4">
                     {currentSection.exercises.map((exercise) => (

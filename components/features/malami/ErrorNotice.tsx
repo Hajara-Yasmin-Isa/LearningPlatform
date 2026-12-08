@@ -11,11 +11,11 @@ export default function ErrorNotice({
   if (error.kind === 'unauthorised') {
     return (
       <Notice>
-        Your session has expired.{' '}
+        Lokacin shigarka ya ƙare.{' '}
         <Link href="/auth/login" className="font-medium underline">
-          Sign in again
+          Ka sake shiga
         </Link>{' '}
-        to keep chatting.
+        domin ka ci gaba.
       </Notice>
     )
   }
@@ -23,7 +23,7 @@ export default function ErrorNotice({
   if (error.kind === 'rate_limited') {
     return (
       <Notice>
-        You are sending messages a little too quickly. Give it a moment, then{' '}
+        Kana aika saƙonni da sauri. Ka ɗan jira, sannan ka{' '}
         <RetryButton onRetry={onRetry} />.
       </Notice>
     )
@@ -33,16 +33,15 @@ export default function ErrorNotice({
     // Friendly 503 state: the model server is down or unreachable.
     return (
       <Notice>
-        {/* TODO: copy */}
-        Malami is taking a short break and cannot answer right now. Please{' '}
-        <RetryButton onRetry={onRetry} /> in a minute.
+        Malami yana yin wani aiki, ba zai iya amsawa yanzu ba. Bayan minti ɗaya ka{' '}
+        <RetryButton onRetry={onRetry} />.
       </Notice>
     )
   }
 
   return (
     <Notice>
-      Something went wrong: {error.message}. <RetryButton onRetry={onRetry} />?
+      An samu matsala: {error.message}. Ka <RetryButton onRetry={onRetry} />.
     </Notice>
   )
 }
@@ -61,7 +60,7 @@ function Notice({ children }: { children: React.ReactNode }) {
 function RetryButton({ onRetry }: { onRetry: () => void }) {
   return (
     <button type="button" onClick={onRetry} className="font-medium underline">
-      try again
+      sake gwadawa
     </button>
   )
 }

@@ -1,10 +1,10 @@
-// Empty-conversation state. English demo copy only until the Hausa decision.
-// TODO: copy — the lead will voice Malami's greeting.
+// Empty-conversation state. Hausa first: the suggestions are in Hausa so a learner's first
+// message, and therefore Malami's first reply, is in Hausa too.
 
 const SUGGESTIONS = [
-  'What is a variable?',
-  'Explain loops with an example',
-  'How does an if statement work?',
+  'Menene variable?',
+  'Yi min bayanin loop da misali',
+  'Yaya if statement yake aiki?',
 ]
 
 export default function WelcomeState({
@@ -17,10 +17,9 @@ export default function WelcomeState({
       <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-900 text-xl font-semibold text-white">
         M
       </div>
-      <h2 className="text-lg font-semibold text-gray-900">Hello, I am Malami</h2>
+      <h2 className="text-lg font-semibold text-gray-900">Sannu, ni ne Malamin AI</h2>
       <p className="mt-2 max-w-sm text-sm text-gray-600">
-        {/* TODO: copy */}
-        Ask me anything about computing and I will help you work it out.
+        Ka tambaye ni komai game da kwamfuta da furograming, zan taimaka maka ka fahimta.
       </p>
 
       <div className="mt-6 flex flex-wrap justify-center gap-2">

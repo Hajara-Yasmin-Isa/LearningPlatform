@@ -31,7 +31,6 @@ export default function AskMalamiButton({ exerciseId, userAnswer }: AskMalamiBut
             href={`/malami?${params.toString()}`}
             className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-5 py-2 text-blue-800 transition-colors hover:bg-blue-100"
         >
-            {/* TODO: copy — Hausa wording from the team lead */}
             Tambayi Malami
         </Link>
     )

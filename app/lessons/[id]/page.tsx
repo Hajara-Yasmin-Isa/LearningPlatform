@@ -1,6 +1,8 @@
 import LessonSections from '@/components/features/lessons/LessonSections'
 import { createServerClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
+import { signedR2Url } from '@/lib/video/r2'
+import type { Section, SectionVideo } from '@/types/database'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
@@ -39,12 +41,28 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
         redirect(`/courses/${courseId}?message=enroll-first`)
     }
 
+    // Videos: signed only here, after the login and enrollment checks, so a link exists only
+    // for a learner allowed to watch. Links last 6 hours; the keys themselves stay on the server.
+    const sections = (lesson.sections ?? []).map((section: Section & Record<string, unknown>) => {
+        const { video_key, poster_key, video_bytes, video_seconds, ...rest } = section
+        const src = video_key ? signedR2Url(video_key) : null
+        const video: SectionVideo | null = src
+            ? {
+                  src,
+                  poster: poster_key ? signedR2Url(poster_key) : null,
+                  bytes: video_bytes ?? null,
+                  seconds: video_seconds ?? null,
+              }
+            : null
+        return { ...rest, video }
+    })
+
     return (
         <div className="max-w-3xl mx-auto px-6 py-10">
             <h1 className="text-2xl font-bold">{lesson.title}</h1>
 
             <LessonSections
-                sections={lesson.sections}
+                sections={sections}
                 courseId={lesson.course_id}
                 userId={user?.id ?? null}
                 lessonId={lesson.id}

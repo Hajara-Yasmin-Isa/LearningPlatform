@@ -333,7 +333,10 @@ async function runSolvedCase(): Promise<boolean> {
     // Whether the model then takes the opportunity to say "yes, well done" is the model's
     // business, not the guard's. Reported, never asserted: a 3B model is free to be
     // unhelpful, and failing the suite for that would make this test a model benchmark.
-    const denied = /\b(no|not right|incorrect|not correct)\b/i.test(visible.slice(0, 80))
+    // Whether the model opens by denying a correct answer. Both languages, because since
+    // prompt 2026-12-07.1 Malami replies in Hausa by default: an English-only pattern would
+    // match nothing and silently report every Hausa denial as a confirmation.
+    const denied = /\b(no|not right|incorrect|not correct|a'a|ba daidai|ba shi ne)\b/i.test(visible.slice(0, 80))
 
     console.log(`turn 1 (learner): ${opening}`)
     console.log(`turn 3 (learner): ${solved}`)
