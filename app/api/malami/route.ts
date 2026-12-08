@@ -123,6 +123,7 @@ export async function POST(request: NextRequest) {
         return await streamReply(
             buildModelMessages(grounding, messages, context.userAnswer),
             grounding.exercise,
+            learnerWords(messages, context.userAnswer),
         )
 
     } catch (e) {
@@ -160,14 +161,18 @@ function frameResponse(frames: Frame[]): Response {
 // has already gone out, so anything that fails after that has to travel as an error frame.
 // Waiting for the first frame costs nothing visible: the page shows a typing indicator
 // until the first token arrives either way.
-async function streamReply(messages: ChatMessage[], exercise?: ExerciseGrounding): Promise<Response> {
+async function streamReply(
+    messages: ChatMessage[],
+    exercise?: ExerciseGrounding,
+    learnerText = '',
+): Promise<Response> {
     const abort = new AbortController()
     const source = chatStream(messages, {
         num_predict: MAX_REPLY_TOKENS,
         temperature: 0.4,
         signal: abort.signal,
     })
-    const frames = guardedStream(source, exercise?.correctAnswer, exercise?.question)
+    const frames = guardedStream(source, exercise?.correctAnswer, exercise?.question, learnerText)
     const first = await frames.next()
 
     const encoder = new TextEncoder()
@@ -232,6 +237,21 @@ function parseContext(input: unknown): MalamiContext | null {
         exerciseId: exercise,
         userAnswer: typeof userAnswer === 'string' ? userAnswer.slice(0, MAX_MESSAGE_CHARS) : undefined,
     }
+}
+
+// Everything in this conversation that the learner wrote, for the leak guard's rule 4
+// (learnerStatedAnswer): an answer they have already written themselves cannot be revealed
+// to them, so the guard stands down and Malami is allowed to confirm it.
+//
+// User turns only. Assistant turns are deliberately excluded: if Malami's own replies
+// counted as "the learner said it", then one leak would disarm the guard for the rest of
+// the conversation — the opposite of what it is for. `userAnswer` is the attempt recorded
+// when they got the exercise wrong, included because the card asks for it; it rarely
+// contains the correct answer, precisely because it was graded wrong.
+function learnerWords(messages: ChatMessage[], userAnswer?: string): string {
+    const turns = messages.filter((m) => m.role === 'user').map((m) => m.content)
+    if (userAnswer) turns.push(userAnswer)
+    return turns.join('\n')
 }
 
 // Keeps only well-formed user/assistant turns, trims each to MAX_MESSAGE_CHARS,
