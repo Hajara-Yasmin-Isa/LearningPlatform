@@ -130,7 +130,10 @@ cross-lesson case. The 104 tokens A2 spends over it are the best-value tokens me
   since re-run on Llama 4 Scout on Cloudflare, which is what production serves (§8). The cost
   finding holds on both — the token penalty is +22% on each. The latency column still does not
   transfer in either direction.
-- **One scorer, and now twice as much to score.** The bake-off's own rubric asks for two scorers
+- **One scorer, and now twice as much to score.** A blind co-scoring sheet for all 120 replies
+  is in `docs/ai/grounding-v2/scoring/co-score/`, tiered so the 30 rows the recommendation most
+  depends on can be done in about forty minutes.
+  The bake-off's own rubric asks for two scorers
   and a disagreement table; proposal 002 sought a second opinion for exactly this reason. The 60
   `gemma2:2b` replies have had one scorer. The 60 Scout replies in §8 have had none, so the
   quality percentages in §3 describe the small model only. Every existing score carries a
