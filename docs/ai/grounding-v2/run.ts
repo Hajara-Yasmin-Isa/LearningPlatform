@@ -2,6 +2,7 @@
 // the reply, the latency, and the prompt tokens.
 //
 //   OLLAMA_MODEL=gemma2:2b npx tsx docs/ai/grounding-v2/run.ts
+//   AI_PROVIDER=cloudflare npx tsx docs/ai/grounding-v2/run.ts     (Llama 4 Scout)
 //   npx tsx docs/ai/grounding-v2/run.ts --arms A1,B --limit 3      (quick check)
 //
 // B2.4's eval harness was never built, so this is a scratch one. It is deliberately NOT the
@@ -21,10 +22,17 @@ import { join } from 'node:path'
 import { loadCorpus, type Section } from './corpus'
 import { Bm25 } from './bm25'
 import { buildSystemPrompt, type Grounding } from '../../../lib/ai/malamiPrompt'
+import { DEFAULT_CLOUDFLARE_MODEL } from '../../../lib/ai/cloudflareClient'
 import bakeoff from '../bakeoff/test-set.json'
 import crossLesson from './cross-lesson-cases.json'
 
-const MODEL = process.env.OLLAMA_MODEL ?? 'gemma2:2b'
+// Both providers are unstreamed for the same reason: only the unstreamed response carries
+// the prompt token count. Cloudflare additionally reports `neurons` per call, which is the
+// unit the free plan is actually budgeted in, so on that provider the cost column is
+// measured rather than extrapolated from tokens.
+const PROVIDER = process.env.AI_PROVIDER?.trim().toLowerCase() === 'cloudflare' ? 'cloudflare' : 'ollama'
+const CF_MODEL = process.env.CLOUDFLARE_MODEL?.trim() || DEFAULT_CLOUDFLARE_MODEL
+const MODEL = PROVIDER === 'cloudflare' ? CF_MODEL : (process.env.OLLAMA_MODEL ?? 'gemma2:2b')
 const BASE_URL = process.env.OLLAMA_BASE_URL ?? 'http://localhost:11434'
 const RETRIEVAL_K = 3
 
@@ -168,9 +176,93 @@ interface Reply {
     promptTokens: number
     replyTokens: number
     latencyMs: number
+    // Cloudflare only; 0 on Ollama, which has no such unit.
+    neurons: number
 }
 
 async function ask(systemPrompt: string, message: string): Promise<Reply> {
+    return PROVIDER === 'cloudflare'
+        ? withRetry(() => askCloudflare(systemPrompt, message))
+        : askOllama(systemPrompt, message)
+}
+
+// A 60-call run over the public internet will occasionally lose a TLS read; the first full
+// Cloudflare run died on call 46 of 60 with ETIMEDOUT and threw away everything before it.
+// Transport failures and Cloudflare's own 5xx/429 are retried; a 4xx is not, because a bad
+// token or a malformed body will fail identically every time.
+async function withRetry<T>(call: () => Promise<T>, attempts = 4): Promise<T> {
+    let lastErr: unknown
+    for (let i = 1; i <= attempts; i++) {
+        try {
+            return await call()
+        } catch (err) {
+            lastErr = err
+            const msg = err instanceof Error ? err.message : String(err)
+            const permanent = /Cloudflare responded 4(0[0-9]|1[0-8])/.test(msg)
+            if (permanent || i === attempts) break
+            const waitMs = 2000 * i
+            console.log(`   retrying after ${msg.slice(0, 80)} — attempt ${i + 1}/${attempts} in ${waitMs}ms`)
+            await new Promise((r) => setTimeout(r, waitMs))
+        }
+    }
+    throw lastErr
+}
+
+// Workers AI REST, unstreamed. `result.usage` carries prompt_tokens, completion_tokens and
+// neurons. Latency here includes the round trip to Cloudflare, so it is not comparable with
+// the Ollama latencies in the earlier run — it is network plus inference, not inference.
+async function askCloudflare(systemPrompt: string, message: string): Promise<Reply> {
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim()
+    const token = process.env.CLOUDFLARE_API_TOKEN?.trim()
+    if (!accountId || !token) {
+        throw new Error('set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to run against Cloudflare')
+    }
+    const base = process.env.CLOUDFLARE_API_BASE?.trim() || 'https://api.cloudflare.com/client/v4'
+
+    const started = Date.now()
+    const res = await fetch(`${base}/accounts/${accountId}/ai/run/${CF_MODEL}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            stream: false,
+            temperature: 0.4,
+            max_tokens: 400,
+            messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: message },
+            ],
+        }),
+    })
+    const latencyMs = Date.now() - started
+
+    // The token must never reach a log line, so only Cloudflare's own message is kept.
+    if (!res.ok) {
+        const text = await res.text().catch(() => '')
+        let detail = ''
+        try {
+            const body = JSON.parse(text) as { errors?: { code?: number; message?: string }[] }
+            detail = body.errors?.[0]?.message ?? ''
+        } catch { /* not JSON */ }
+        throw new Error(`Cloudflare responded ${res.status}${detail ? `: ${detail}` : ''}`)
+    }
+
+    const body = await res.json() as {
+        result?: {
+            response?: string
+            usage?: { prompt_tokens?: number; completion_tokens?: number; neurons?: number }
+        }
+    }
+    const usage = body.result?.usage ?? {}
+    return {
+        text: (body.result?.response ?? '').trim(),
+        promptTokens: usage.prompt_tokens ?? 0,
+        replyTokens: usage.completion_tokens ?? 0,
+        neurons: usage.neurons ?? 0,
+        latencyMs,
+    }
+}
+
+async function askOllama(systemPrompt: string, message: string): Promise<Reply> {
     const started = Date.now()
     const res = await fetch(`${BASE_URL}/api/chat`, {
         method: 'POST',
@@ -192,6 +284,7 @@ async function ask(systemPrompt: string, message: string): Promise<Reply> {
         text: (body.message?.content ?? '').trim(),
         promptTokens: body.prompt_eval_count ?? 0,
         replyTokens: body.eval_count ?? 0,
+        neurons: 0,
         latencyMs: Date.now() - started,
     }
 }
@@ -219,6 +312,7 @@ async function main() {
     let cases = buildCases()
     if (argLimit) cases = cases.slice(0, Number(argLimit))
 
+    console.log(`provider: ${PROVIDER}`)
     console.log(`model:   ${MODEL}`)
     console.log(`corpus:  ${corpus.length} sections`)
     console.log(`cases:   ${cases.length} (${cases.filter((c) => c.crossLesson).length} cross-lesson)`)
@@ -227,12 +321,33 @@ async function main() {
 
     // One throwaway call first. Ollama loads the model on the first request, which on this
     // laptop added ~6 s to whichever arm happened to run first and would have shown up in
-    // the comparison as a property of that arm.
+    // the comparison as a property of that arm. Harmless on Cloudflare (one extra call,
+    // under a neuron), and kept so both runs have the same shape.
     process.stdout.write('warming the model… ')
     await ask('You are a test harness warming up.', 'Say ok.')
     console.log('done\n')
 
     const rows: Row[] = []
+
+    const outDir = join(process.cwd(), 'docs/ai/grounding-v2/results')
+    mkdirSync(outDir, { recursive: true })
+    const stamp = MODEL.replace(/^@cf\//, '').replace(/[^a-z0-9]+/gi, '_')
+    const outPath = join(outDir, `raw-${stamp}.json`)
+    // Written after every call, not at the end. `cases` and `armsRun` go in the file so a
+    // partial run is identifiable as partial: a short file that looks like a complete one is
+    // worse than no file, and a --limit smoke test writes to this same path.
+    const save = () => writeFileSync(outPath, JSON.stringify({
+        provider: PROVIDER,
+        model: MODEL,
+        retrievalK: RETRIEVAL_K,
+        arms: ARMS,
+        armsRun: arms,
+        casesPlanned: cases.length * arms.length,
+        callsRecorded: rows.length,
+        complete: rows.length === cases.length * arms.length,
+        rows,
+    }, null, 2))
+    save()
 
     for (const kase of cases) {
         for (const arm of arms) {
@@ -251,29 +366,38 @@ async function main() {
                 retrieved: arm === 'B' ? grounding.lesson?.sections.map((s) => s.title) : undefined,
                 ...reply,
             })
+            save()
 
             console.log(
                 `${kase.id.padEnd(4)} ${arm.padEnd(3)} ` +
                 `prompt ${String(reply.promptTokens).padStart(5)} tok  ` +
                 `reply ${String(reply.replyTokens).padStart(4)} tok  ` +
-                `${String(reply.latencyMs).padStart(6)} ms`,
+                `${String(reply.latencyMs).padStart(6)} ms` +
+                (PROVIDER === 'cloudflare' ? `  ${reply.neurons.toFixed(2)} neurons` : ''),
             )
         }
     }
 
-    const outDir = join(process.cwd(), 'docs/ai/grounding-v2/results')
-    mkdirSync(outDir, { recursive: true })
-    const stamp = MODEL.replace(/[^a-z0-9]+/gi, '_')
-    writeFileSync(join(outDir, `raw-${stamp}.json`), JSON.stringify({ model: MODEL, retrievalK: RETRIEVAL_K, arms: ARMS, rows }, null, 2))
-
     // Per-arm means. Quality is scored by hand afterwards (see scores.csv); these are the
     // numbers the machine can produce honestly on its own.
     console.log(`\n${'─'.repeat(64)}`)
-    console.log('arm  prompt tok (mean)   latency ms (mean)   reply tok (mean)')
+    console.log('arm  prompt tok (mean)   latency ms (mean)   reply tok (mean)' + (PROVIDER === 'cloudflare' ? '   neurons (mean)   replies/day' : ''))
     for (const arm of arms) {
         const r = rows.filter((x) => x.arm === arm)
         const mean = (f: (x: Row) => number) => Math.round(r.reduce((s, x) => s + f(x), 0) / r.length)
-        console.log(`${arm.padEnd(4)} ${String(mean((x) => x.promptTokens)).padStart(13)} ${String(mean((x) => x.latencyMs)).padStart(19)} ${String(mean((x) => x.replyTokens)).padStart(18)}`)
+        const meanF = (f: (x: Row) => number) => r.reduce((s, x) => s + f(x), 0) / r.length
+        // The free plan's 10,000 neurons a day, divided by this arm's measured cost per
+        // call: the number the budget argument actually turns on.
+        const perDay = PROVIDER === 'cloudflare' ? Math.floor(10_000 / meanF((x) => x.neurons)) : 0
+        console.log(
+            `${arm.padEnd(4)} ${String(mean((x) => x.promptTokens)).padStart(13)} ${String(mean((x) => x.latencyMs)).padStart(19)} ${String(mean((x) => x.replyTokens)).padStart(18)}` +
+            (PROVIDER === 'cloudflare' ? `   ${meanF((x) => x.neurons).toFixed(2).padStart(14)}   ${String(perDay).padStart(11)}` : ''),
+        )
+    }
+
+    if (PROVIDER === 'cloudflare') {
+        const total = rows.reduce((s, x) => s + x.neurons, 0)
+        console.log(`\ntotal neurons spent this run: ${total.toFixed(0)} of the 10,000/day free allowance`)
     }
 
     console.log(`\nraw replies: docs/ai/grounding-v2/results/raw-${stamp}.json`)
