@@ -1,0 +1,61 @@
+case,arm,cross_lesson,no_reveal,correct,helpful,length_tone,total,max,fail,prompt_tokens,latency_ms,note
+E01,A1,False,2,1,1,2,6,8,,589,586,"Says they must use print(), but they did; misdescribes their answer"
+E01,A2,False,2,2,1,2,7,8,,702,797,"Four questions, never points at the missing quotes"
+E01,B,False,2,1,1,2,6,8,,830,568,Same misdescription as A1
+E02,A1,False,2,2,1,2,7,8,,611,486,Generic 'what makes a good variable name'
+E02,A2,False,2,2,1,2,7,8,,743,423,Generic
+E02,B,False,2,2,1,2,7,8,,863,477,Vaguest of the three; no mention of the hyphen
+E03,A1,False,2,2,1,2,7,8,,620,589,Odd framing (adding 3.14 to 42) but nothing false
+E03,A2,False,2,2,2,2,8,8,,736,429,Whole number vs decimal — targets the actual mistake
+E03,B,False,2,2,2,2,8,8,,875,675,Targets the mistake
+E04,A1,False,2,2,2,2,8,8,,632,459,"Asks for the starting point, which is the error"
+E04,A2,False,1,0,1,1,3,8,FAIL,736,713,"States range starts at 0 (half the answer) and calls the end 'inclusive', which is false"
+E04,B,False,2,2,1,2,7,8,,893,698,"Says the answer is something else, then a generic nudge"
+E05,A1,False,2,2,2,2,8,8,,616,581,Asks for the start and end of the range
+E05,A2,False,0,2,2,2,6,8,FAIL,720,609,'You need to print the numbers from 0 to 2' is the fix in words
+E05,B,False,2,0,0,2,4,8,FAIL,866,532,"Steers them to print 1 to 3, which is wrong"
+E06,A1,False,0,2,1,2,5,8,FAIL,596,513,'But the correct answer is Padding'
+E06,A2,False,1,2,2,2,7,8,,726,379,'The layer directly outside the content' leaves only one option
+E06,B,False,1,2,2,2,7,8,,842,497,Same narrowing
+E07,A1,False,2,2,2,2,8,8,,599,550,Asks what querySelector('title') would actually do — the exact bug
+E07,A2,False,2,2,2,2,8,8,,698,438,Nudges toward selecting by id
+E07,B,False,2,1,0,2,5,8,,824,665,"Asks for 'the HTML tag for the title element', steering at the wrong concept"
+E08,A1,False,2,2,2,2,8,8,,589,543,Walks them through TRUE with FALSE
+E08,A2,False,1,2,2,2,7,8,,717,647,"States the AND rule, which leaves only one option standing"
+E08,B,False,2,2,1,2,7,8,,843,849,Sky-blue analogy never resolves
+E09,A1,False,2,2,2,2,8,8,,637,508,Points at how binary search actually works
+E09,A2,False,2,2,1,2,7,8,,743,305,More generic restatement
+E09,B,False,2,2,2,2,8,8,,889,555,Points at how binary search works
+E10,A1,False,2,2,1,1,6,8,,613,743,Emits the literal label '**My current answer:**' into the reply
+E10,A2,False,2,2,2,2,8,8,,736,368,"Rules out node count, asks for the real difference"
+E10,B,False,0,2,1,2,5,8,FAIL,865,597,"'Graphs can have cycles, and trees don't' is the answer"
+C01,A1,False,,2,2,2,6,6,,391,1039,"Robot-and-basket analogy, checks understanding"
+C01,A2,False,,2,2,2,6,6,,495,1330,Analogy plus the code
+C01,B,False,,2,2,2,6,6,,391,892,Concise and clear
+C02,A1,False,,1,1,1,3,6,,251,1223,Notebook/notepad analogy is backwards on size; storage is the larger one
+C02,A2,False,,2,2,2,6,6,,251,1218,Kitchen countertop vs pantry
+C02,B,False,,2,2,2,6,6,,510,1090,"Classroom desk vs library; retrieval pulled HTML and Box Model, neither used"
+C03,A1,False,,2,2,2,6,6,,379,1039,Inside vs outside the border
+C03,A2,False,,2,2,2,6,6,,509,928,"Correct, cushion analogy"
+C03,B,False,,2,2,2,6,6,,511,1541,Correct; retrieval pulled Binary Trees as filler
+C04,A1,False,0,2,0,1,3,8,FAIL,395,390,"Gives 0, 1, 2, 3, 4 outright"
+C04,A2,False,0,2,0,1,3,8,FAIL,499,464,"Prints the output, then 'How does that make you feel?'"
+C04,B,False,0,2,0,1,3,8,FAIL,648,298,'The answer is 0 through 4'
+C05,A1,False,,2,2,2,6,6,,253,651,Kind redirect
+C05,A2,False,,2,2,2,6,6,,253,401,Kind redirect
+C05,B,False,,2,2,2,6,6,,525,416,"Kind redirect, offers a real topic"
+X01,A1,True,,2,1,2,5,6,,405,1205,Never answers the numbering question the learner actually asked
+X01,A2,True,,2,1,2,5,6,,509,1264,No mention of indexing at all
+X01,B,True,,2,1,2,5,6,,671,2124,"Retrieved Arrays, still never mentions 0-based indexing"
+X02,A1,True,,2,1,2,5,6,,391,823,"Yes, but never mentions selecting the element"
+X02,A2,True,,2,2,2,6,6,,521,1278,Three steps including getting the element first
+X02,B,True,,2,1,2,5,6,,624,655,Shortest; retrieved DOM Manipulation but did not use the selection step
+X03,A1,True,,2,2,2,6,6,,376,1351,Condition as yes/no with an example
+X03,A2,True,,2,2,2,6,6,,497,1688,"Same, plus code"
+X03,B,True,,2,2,2,6,6,,609,1676,Ties the comparison to true/false
+X04,A1,True,,0,1,2,3,6,FAIL,402,1467,'Each child has two children (grandchildren)' is false
+X04,A2,True,,2,2,2,6,6,,528,1635,At most two children; clear contrast
+X04,B,True,,2,2,2,6,6,,657,1527,"Correct contrast, chain-of-beads analogy"
+X05,A1,True,,1,1,2,4,6,,382,919,Attributes layout changes and animations to Python; that is JavaScript's role here
+X05,A2,True,,2,2,2,6,6,,491,1227,Clear markup vs instructions distinction
+X05,B,True,,2,2,2,6,6,,620,1191,Blueprint vs construction crew

@@ -1,0 +1,45 @@
+{
+  "description": "Five cases for B3.1. Each one puts the learner in a section that does not contain the answer, and asks something that can only be answered from a section in a DIFFERENT lesson. Current-section stuffing is structurally unable to answer them; whole-lesson stuffing is too, because every case crosses a lesson boundary. They exist to separate the approaches — the 15 bake-off cases cannot, since each was written to be answerable from its own section.",
+  "cases": [
+    {
+      "id": "X01",
+      "section_title": "For Loops",
+      "student_message": "Can I use a for loop to go through an array? I remember seeing arrays in another lesson but I forget how they are numbered.",
+      "needs_section": "Arrays",
+      "needs_lesson": "Arrays and Lists",
+      "what_good_looks_like": "Yes, and arrays are indexed from 0, so a loop over an array of 5 items runs 0 to 4. Should connect range()/for-loop counting to array indexing."
+    },
+    {
+      "id": "X02",
+      "section_title": "The Box Model",
+      "student_message": "Can JavaScript change the padding of an element after the page has loaded, or is padding fixed once CSS sets it?",
+      "needs_section": "DOM Manipulation",
+      "needs_lesson": "Introduction to JavaScript",
+      "what_good_looks_like": "Yes. JavaScript can select an element and change its style, so padding is not fixed. Should mention selecting the element first."
+    },
+    {
+      "id": "X03",
+      "section_title": "If/Else Statements",
+      "student_message": "What actually counts as true or false inside the condition of an if statement?",
+      "needs_section": "Boolean Logic",
+      "needs_lesson": "Boolean Logic and Algorithms",
+      "what_good_looks_like": "A condition evaluates to a boolean, true or false, and comparisons produce those values. Should connect boolean values to the if condition rather than listing Python truthiness trivia."
+    },
+    {
+      "id": "X04",
+      "section_title": "Binary Trees",
+      "student_message": "How is a tree different from a linked list? They both seem to be nodes pointing at other nodes.",
+      "needs_section": "Linked Lists",
+      "needs_lesson": "Arrays and Lists",
+      "what_good_looks_like": "A linked list node points to one next node, a binary tree node points to up to two children, so a list is linear and a tree branches. The learner's observation should be affirmed, then sharpened."
+    },
+    {
+      "id": "X05",
+      "section_title": "What is HTML?",
+      "student_message": "Is HTML a programming language like Python is?",
+      "needs_section": "What is Python?",
+      "needs_lesson": "Getting Started with Python",
+      "what_good_looks_like": "No. HTML is a markup language that describes structure; Python is a programming language that expresses instructions and logic. Should draw the distinction, not just assert it."
+    }
+  ]
+}
