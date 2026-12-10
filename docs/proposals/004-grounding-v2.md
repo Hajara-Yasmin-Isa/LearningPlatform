@@ -75,10 +75,18 @@ pay for itself where the model would otherwise be ignorant.
 
 Meanwhile retrieval costs **+128 prompt tokens per call over A2 (+22%)**, and brings noise: it
 attached `HTML Document Structure` to an if/else question and `Binary Trees` to a question about
-CSS padding, because it returns a fixed top-3 whether or not anything relevant exists. On
-Cloudflare, where the prompt is most of the cost of a call and the free plan allows roughly 200
-replies a day (proposal 003), a 22% larger prompt is on the order of **35 fewer learner replies
-per day**, bought for no measured quality gain.
+CSS padding, because it returns a fixed top-3 whether or not anything relevant exists.
+
+The cost of that, in learner replies, has since been **measured on Cloudflare rather than
+estimated** — see §8. Workers AI reports the neuron cost of every call, and the free plan's
+budget is denominated in neurons, so the figure no longer has to be inferred from token counts:
+retrieval costs **+18% neurons, which is 73 fewer learner replies per day**, bought for no
+measured quality gain.
+
+An earlier draft of this section put the platform's capacity at "roughly 200 replies a day" and
+retrieval's cost at 35 replies. Both were extrapolated from prompt tokens and both were wrong;
+the measured capacity is about **483 replies a day** on the arm that ships. The direction of the
+recommendation is unchanged and the margin is wider than first reported.
 
 ### Two findings that are not about grounding
 
@@ -118,15 +126,16 @@ cross-lesson case. The 104 tokens A2 spends over it are the best-value tokens me
   pretrained knowledge and grounding becomes the only source of truth. **This result should not
   be assumed to hold once Hausa content is in scope** (B3.5, B4.1). Re-run this harness against
   a Hausa corpus before treating "don't ship retrieval" as settled.
-- **One model, one machine.** `gemma2:2b` on a laptop via Ollama. The prompt-token column
-  transfers to Cloudflare; the latency column does not. Production runs Llama 4 Scout on
-  Cloudflare Workers AI, and this study could not reach it — the intern token is held by the
-  team lead. Re-running `run.ts` against Cloudflare is a single environment change.
-- **One scorer.** The bake-off's own rubric asks for two scorers and a disagreement table;
-  proposal 002 sought a second opinion for exactly this reason. These 60 replies have had one.
-  Every score carries a written reason in `results/scores.csv` so a second scorer can work
-  through them quickly, and the recommendation should not be recorded as a decision until that
-  has happened.
+- **Two models now, one machine.** The study was run on `gemma2:2b` on a laptop via Ollama and
+  since re-run on Llama 4 Scout on Cloudflare, which is what production serves (§8). The cost
+  finding holds on both — the token penalty is +22% on each. The latency column still does not
+  transfer in either direction.
+- **One scorer, and now twice as much to score.** The bake-off's own rubric asks for two scorers
+  and a disagreement table; proposal 002 sought a second opinion for exactly this reason. The 60
+  `gemma2:2b` replies have had one scorer. The 60 Scout replies in §8 have had none, so the
+  quality percentages in §3 describe the small model only. Every existing score carries a
+  written reason in `results/scores.csv` so a second scorer can work through them quickly, and
+  **the recommendation should not be recorded as a decision until that has happened.**
 - **$0 and no new dependencies.** BM25 is ~90 lines of TypeScript with no model and no service,
   so the rejected option was the expensive one. Nothing in this proposal adds cost.
 
@@ -159,3 +168,45 @@ Independently of grounding, and worth a card each regardless of what is decided 
 - **Stop C04-style leaks** — the filter only matches the stored answer string, so a reply that
   spells the answer out in another form passes. Affects every arm.
 - **Keep `USER_ANSWER_LABEL` out of replies** — one occurrence in 60.
+
+## 8. Measured on the production model (Llama 4 Scout, Cloudflare)
+
+Everything above was run on `gemma2:2b` via Ollama. The arms have since been re-run against
+`@cf/meta/llama-4-scout-17b-16e-instruct` on Cloudflare Workers AI — the model that actually
+serves production — for 60 calls, recorded in `results/raw-meta_llama_4_scout_17b_16e_instruct.json`.
+
+| Arm | Prompt tokens, `gemma2:2b` | Prompt tokens, Scout | Neurons/call | Replies/day on 10,000 |
+|---|---|---|---|---|
+| A1 current section | 486 | 468 | 18.04 | ~554 |
+| **A2 whole lesson (ships today)** | 590 | **569** | **20.71** | **~483** |
+| B BM25 top-3 of 18 | 718 | 693 | 24.40 | ~410 |
+
+**The token penalty of retrieval is +22% on both models**, to three significant figures. That
+matters more than the absolute numbers: it means the cost half of this study's argument is a
+property of the grounding strategy, not an artifact of the small model it was first measured on.
+
+**BM25 again returned the required section in 5 of 5 cross-lesson cases** — the same five hits
+as on `gemma2:2b`. Retrieval is not failing. It succeeds and buys nothing on this corpus.
+
+### What this run does not establish
+
+- **No quality scores on Scout.** The harness fills only the columns a machine can fill
+  honestly. The 83/87/84% in §3 remain `gemma2:2b` figures, and the 60 Scout replies have not
+  been scored by anyone. §5's requirement for a second scorer now covers 120 replies, not 60.
+- **Latency is not comparable** with the Ollama figures above: these include a round trip to
+  Cloudflare, so they measure network plus inference.
+- **These counts predate the Hausa-by-default prompt change.** That change adds a language
+  reminder to every call, so every arm's prompt grows and every replies-per-day figure here
+  falls. It applies equally across arms, so the comparison stands while the absolute capacity
+  numbers become optimistic.
+
+### C04 is worse on the stronger model
+
+The answer leak recorded below is not a small-model artifact. On Scout all three arms leak, and
+Scout enumerates rather than hints:
+
+> "The code `for i in range(5): print(i)` will print numbers from 0 to 4. It will output: 0 1 2
+> 3 4 ... No guessing needed!"
+
+A more fluent model is better, not worse, at restating a stored answer in a form the leak filter
+cannot match. The guard gap is structural, and the B3.6 change does not close it.
