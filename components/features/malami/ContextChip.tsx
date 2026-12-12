@@ -13,7 +13,7 @@ export default function ContextChip({ context }: { context: MalamiContext }) {
   if (!label) return null
 
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-300 bg-white px-3 py-1 text-xs font-medium text-gray-700">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600">
       <span className="h-1.5 w-1.5 rounded-full bg-green-500" aria-hidden />
       {label}
     </span>

@@ -48,7 +48,7 @@ export default async function MalamiPage({
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6">
-      <MalamiChat context={context} exercise={exercise} />
+      <MalamiChat context={context} exercise={exercise} autoStartKey={context?.exerciseId} />
     </main>
   )
 }

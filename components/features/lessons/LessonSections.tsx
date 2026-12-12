@@ -3,7 +3,7 @@
 import ExerciseBlock from './ExerciseBlock'
 import SectionContent from './SectionContent'
 import LessonVideo from './LessonVideo'
-import AskMalamiAboutLesson from './AskMalamiAboutLesson'
+import { useMalamiLesson } from '@/components/features/malami/MalamiProvider'
 import { Exercise, Section, Lesson, SectionVideo } from '@/types/database'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
@@ -28,6 +28,8 @@ interface LessonSectionsProps {
 
 export default function LessonSections({ courseId, sections, userId, lessonId, lessonOrder }: LessonSectionsProps) {
     const router = useRouter()
+    // Tells the hovering Malami which lesson this is, so its answers draw on this lesson.
+    useMalamiLesson(lessonId)
     const [activeSectionIndex, setActiveSectionIndex] = useState(0)
     const [completedExercises, setCompletedExercises] = useState<Set<string>>(new Set())
     const [isComplete, setIsComplete] = useState(false)
@@ -146,9 +148,6 @@ export default function LessonSections({ courseId, sections, userId, lessonId, l
                 </h2>
                 {currentSection.video && <LessonVideo key={currentSection.id} video={currentSection.video} />}
                 <SectionContent content={currentSection.content} />
-                <div className="mb-6">
-                    <AskMalamiAboutLesson lessonId={lessonId} />
-                </div>
 
                 <div className="space-y-4">
                     {currentSection.exercises.map((exercise) => (

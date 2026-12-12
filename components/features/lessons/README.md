@@ -30,7 +30,7 @@ Upserts a `UserProgress` row with `completed: true`. Safe to call more than once
 ## Components
 
 ### `ExerciseBlock.tsx`
-Routes to the correct exercise component based on `exercise_type`. Shows "Correct!" on success, "Try again" on failure — never reveals the answer. After a failed attempt (never before the first try) it also renders `AskMalamiButton`, which links to `/malami?exerciseId=…&userAnswer=…` so the learner can hand that attempt to Malami. The button renders nothing when `NEXT_PUBLIC_MALAMI` is off.
+Routes to the correct exercise component based on `exercise_type`. Shows "Correct!" on success, "Try again" on failure — never reveals the answer. After a failed attempt (never before the first try) it also renders `AskMalamiButton`, which opens the hovering Malami (`components/features/malami/MalamiWidget.tsx`) on the same page, already asking about that exercise. The button renders nothing when `NEXT_PUBLIC_MALAMI` is off.
 
 | Prop | Type |
 |------|------|

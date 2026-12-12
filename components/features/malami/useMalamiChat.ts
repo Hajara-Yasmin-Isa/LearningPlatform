@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { sendToMalami } from './malamiApi'
 import type { ChatMessage, MalamiContext, MalamiError } from './types'
 
@@ -15,6 +15,10 @@ export function useMalamiChat(context?: MalamiContext) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<MalamiError | null>(null)
+  // Each delivery gets a number. A reply still streaming when the learner starts a new
+  // conversation belongs to an older number and is ignored, so it cannot write into the
+  // new conversation.
+  const generation = useRef(0)
 
   // Sends `history` (which must end with a user turn). An empty assistant
   // message is added straight away and filled as frames arrive: tokens
@@ -22,10 +26,14 @@ export function useMalamiChat(context?: MalamiContext) {
   const deliver = useCallback(
     async (history: ChatMessage[]) => {
       const replyId = makeId()
-      const setReply = (update: (current: string) => string) =>
+      const mine = ++generation.current
+      const current = () => generation.current === mine
+      const setReply = (update: (current: string) => string) => {
+        if (!current()) return
         setMessages((prev) =>
           prev.map((m) => (m.id === replyId ? { ...m, content: update(m.content) } : m)),
         )
+      }
 
       setMessages([...history, { id: replyId, role: 'assistant', content: '' }])
       setError(null)
@@ -36,6 +44,7 @@ export function useMalamiChat(context?: MalamiContext) {
         onReplace: (content) => setReply(() => content),
       })
 
+      if (!current()) return
       if (result.ok) {
         setReply(() => result.reply)
       } else {
@@ -64,11 +73,18 @@ export function useMalamiChat(context?: MalamiContext) {
     return deliver(messages)
   }, [messages, pending, deliver])
 
+  // Starts a fresh conversation with `text` as its first turn, dropping what came before.
+  const start = useCallback(
+    (text: string) => deliver([{ id: makeId(), role: 'user', content: text }]),
+    [deliver],
+  )
+
   const reset = useCallback(() => {
+    generation.current++
     setMessages([])
     setError(null)
     setPending(false)
   }, [])
 
-  return { messages, pending, error, send, retry, reset }
+  return { messages, pending, error, send, retry, start, reset }
 }
