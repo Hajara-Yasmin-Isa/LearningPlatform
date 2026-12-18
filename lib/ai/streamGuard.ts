@@ -26,7 +26,7 @@ export type Frame =
     | { type: 'token'; content: string }
     | { type: 'replace'; content: string }
     | { type: 'error'; message: string }
-    | { type: 'done' }
+    | { type: 'done' }    | { type: 'done'; conversationId?: string; messageId?: string }
 
 // How much generated text is withheld from the learner while the leak check runs.
 //

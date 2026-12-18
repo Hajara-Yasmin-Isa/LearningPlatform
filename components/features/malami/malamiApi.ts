@@ -8,33 +8,40 @@ import type { ChatMessage, MalamiContext, MalamiError } from './types'
 //   { type: 'replace', content } — discard what is shown and show this instead
 //                                  (fires when the answer-leak guard trips mid-reply)
 //   { type: 'error',   message } — stop; show a friendly error
-//   { type: 'done' }             — reply complete
-// Until B2.2 merges, the route still returns plain JSON { reply }; that is
-// handled too, so the page works against either.
+//   { type: 'done', conversationId?, messageId? } — reply complete
+// B2.3 adds the two ids to `done` (and to the non-streaming JSON) so the
+// client can continue the same conversation and rate the reply.
 
 type Frame =
   | { type: 'token'; content: string }
   | { type: 'replace'; content: string }
   | { type: 'error'; message?: string }
-  | { type: 'done' }
+  | { type: 'done'; conversationId?: string; messageId?: string }
 
 export interface StreamHandlers {
   onToken: (content: string) => void
   onReplace: (content: string) => void
 }
 
+export interface ReplyIds {
+  conversationId?: string
+  messageId?: string
+}
+
 export type SendResult =
-  | { ok: true; reply: string }
+  | ({ ok: true; reply: string } & ReplyIds)
   | { ok: false; error: MalamiError }
 
 export async function sendToMalami(
   messages: ChatMessage[],
   context: MalamiContext | undefined,
+  conversationId: string | undefined,
   handlers: StreamHandlers,
 ): Promise<SendResult> {
   const body = {
     messages: messages.map(({ role, content }) => ({ role, content })),
     ...(context && Object.keys(context).length > 0 ? { context } : {}),
+    ...(conversationId ? { conversationId } : {}),
   }
 
   let res: Response
@@ -64,13 +71,20 @@ export async function sendToMalami(
     return readStream(res.body, handlers)
   }
 
-  // Non-streaming fallback (B1.3 as it is on dev today).
+  // Non-streaming JSON: { reply, conversationId?, messageId? }
   const data = await res.json().catch(() => null)
   if (typeof data?.reply !== 'string') {
     return { ok: false, error: { kind: 'unknown', message: 'Empty reply from server' } }
   }
   handlers.onReplace(data.reply)
-  return { ok: true, reply: data.reply }
+  return { ok: true, reply: data.reply, ...pickIds(data) }
+}
+
+function pickIds(obj: { conversationId?: unknown; messageId?: unknown }): ReplyIds {
+  return {
+    conversationId: typeof obj.conversationId === 'string' ? obj.conversationId : undefined,
+    messageId: typeof obj.messageId === 'string' ? obj.messageId : undefined,
+  }
 }
 
 async function readStream(
@@ -107,7 +121,7 @@ async function readStream(
             error: { kind: 'unknown', message: frame.message ?? 'Malami could not finish' },
           }
         } else if (frame.type === 'done') {
-          return { ok: true, reply }
+          return { ok: true, reply, ...pickIds(frame) }
         }
       }
     }
@@ -117,4 +131,21 @@ async function readStream(
 
   // Stream ended without a done frame: treat what we have as the reply.
   return { ok: true, reply }
+}
+
+/** Thumbs up / down on an assistant reply. Resolves true when saved. */
+export async function sendFeedback(
+  messageId: string,
+  helpful: boolean | null,
+): Promise<boolean> {
+  try {
+    const res = await fetch('/api/malami/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messageId, helpful }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
 }
