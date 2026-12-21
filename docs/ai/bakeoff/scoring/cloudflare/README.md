@@ -13,3 +13,15 @@ the 15 bake-off cases, run on Llama 4 Scout and llama-3.2-3b through Workers AI.
   for loop "madauki mai amfani"). Otherwise leave it blank. It is not part of the /120 total.
 - Score blind: don't open Elham's sheet or `key.csv` until every row is done.
   Then compare and talk through each difference of 1 point or more.
+
+## Comparison with Elham
+
+`disagreements.csv` lists every score where Bijou and Elham differ (31 rows).
+The `agreed` and `reason` columns are for the two scorers to fill in together.
+
+| Model | Elham | Bijou |
+|---|---|---|
+| Llama 4 Scout | 98/120, 2 fails | 103/120, 1 fail |
+| llama-3.2-3b | 70/120, 10 fails | 87/120, 7 fails |
+
+Both scorers rank Scout first.
