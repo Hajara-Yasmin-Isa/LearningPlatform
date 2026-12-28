@@ -1,8 +1,18 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import AuthForm from '@/components/features/auth/AuthForm'
+import { getSafeNextPath } from '@/lib/auth/safeRedirect'
 
-export default function LoginPage() {
+type SearchParams = Record<string, string | string[] | undefined>
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>
+}) {
+  const params = await searchParams
+  const nextPath = getSafeNextPath(params.next)
+
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4">
       <div className="w-full max-w-md">
@@ -22,7 +32,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <AuthForm submitLabel="Shiga" mode="login" />
+        <AuthForm submitLabel="Shiga" mode="login" nextPath={nextPath} />
 
         <p className="text-center text-sm text-slate-500 mt-4">
           <Link href="/auth/forgot-password" className="text-slate-400 hover:text-slate-600 transition-colors">
