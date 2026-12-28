@@ -4,13 +4,15 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { translateAuthError } from "@/lib/auth/translateAuthError";
+import { getSafeNextPath } from "@/lib/auth/safeRedirect";
 
 interface AuthFormProps {
   submitLabel: string;
   mode: "login" | "signup";
+  nextPath?: string;
 }
 
-export default function AuthForm({ submitLabel, mode }: AuthFormProps) {
+export default function AuthForm({ submitLabel, mode, nextPath }: AuthFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -29,7 +31,8 @@ export default function AuthForm({ submitLabel, mode }: AuthFormProps) {
         if (error) {
           setError(translateAuthError(error.message));
         } else {
-          router.push("/dashboard");
+          router.push(getSafeNextPath(nextPath));
+          router.refresh();
         }
       } else {
         const { error } = await supabase.auth.signUp({

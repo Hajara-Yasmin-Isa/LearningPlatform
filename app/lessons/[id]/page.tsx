@@ -17,7 +17,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     const supabase = await createServerClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) {
-        redirect('/auth/login')
+        redirect(`/auth/login?next=${encodeURIComponent(`/lessons/${id}`)}`)
     }
 
     const { data: lesson } = await supabase

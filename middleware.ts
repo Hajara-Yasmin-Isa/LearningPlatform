@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
+import { getSafeNextPath } from '@/lib/auth/safeRedirect'
 
 
 // /courses is intentionally NOT protected — the courses table's RLS policy
@@ -31,17 +32,14 @@ export async function middleware(request: NextRequest) {
   // when unauthenticated user trying to access protected route
   if (isProtectedRoute && !user) {
     const redirectUrl = new URL('/auth/login', request.url)
-    redirectUrl.searchParams.set('redirectTo', pathname)
+    redirectUrl.searchParams.set('next', pathname + request.nextUrl.search)
     return NextResponse.redirect(redirectUrl)
   }
 
   // when the authenticated user trying to access auth routes
   if (isAuthRoute && user) {
-    const redirectTo = request.nextUrl.searchParams.get('redirectTo')
-    if (redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')) {
-      return NextResponse.redirect(new URL(redirectTo, request.url))
-    }
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+    const nextPath = getSafeNextPath(request.nextUrl.searchParams.get('next'))
+    return NextResponse.redirect(new URL(nextPath, request.url))
   }
 
   return response
